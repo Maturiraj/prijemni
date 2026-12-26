@@ -58,6 +58,8 @@ const platforma = () => (/Mobile/.test(navigator.userAgent)
 export async function subscribeToPush(studijIds: string[] = []): Promise<boolean> {
   if (!isPushSupported()) return false
 
+  let nova: PushSubscription | null = null
+  let spremljeno = false
   try {
     // 1. Register SW ako nije već
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
@@ -74,6 +76,7 @@ export async function subscribeToPush(studijIds: string[] = []): Promise<boolean
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as unknown as ArrayBuffer,
       })
+      nova = sub
     }
 
     // 4. Extract keys
@@ -100,10 +103,14 @@ export async function subscribeToPush(studijIds: string[] = []): Promise<boolean
       })
       if (!res.ok) { console.error('[guest-push] subscribe failed', res.status); return false }
     }
+    spremljeno = true
     return true
   } catch (err) {
     console.error('Push subscribe failed:', err)
     return false
+  } finally {
+    // Bez zapisa u bazi obavijesti neće stići, pa ni preglednik ne smije tvrditi da su uključene.
+    if (nova && !spremljeno) await nova.unsubscribe().catch(() => {})
   }
 }
 

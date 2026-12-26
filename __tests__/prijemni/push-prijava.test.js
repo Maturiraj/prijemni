@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ rpc: vi.fn(), brisanje: vi.fn(), user: { id: 'u1' } }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), brisanje: vi.fn(), odjava: vi.fn(), postoji: true, user: { id: 'u1' } }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({
   auth: { getSession: async () => ({ data: { session: m.user ? { user: m.user } : null } }) },
   rpc: m.rpc,
   from: () => ({ delete: () => ({ eq: m.brisanje }) }),
 }) }));
 
+vi.stubEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'AAAA');
 const { subscribeToPush, unsubscribeFromPush, updatePushStudiji } = await import('@/lib/prijemni/push');
 const endpoint = 'https://fcm.googleapis.com/fcm/send/a';
 const fetchMock = vi.fn();
@@ -15,13 +16,15 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   m.user = { id: 'u1' };
+  m.postoji = true;
+  m.odjava.mockResolvedValue(true);
   fetchMock.mockResolvedValue({ ok: true });
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('PushManager', class {});
   vi.stubGlobal('Notification', { requestPermission: async () => 'granted' });
-  const sub = { endpoint, unsubscribe: async () => true, toJSON: () => ({ endpoint, keys: { p256dh: 'k', auth: 't' } }) };
-  const registracija = { pushManager: { getSubscription: async () => sub } };
+  const sub = { endpoint, unsubscribe: m.odjava, toJSON: () => ({ endpoint, keys: { p256dh: 'k', auth: 't' } }) };
+  const registracija = { pushManager: { getSubscription: async () => (m.postoji ? sub : null), subscribe: async () => sub } };
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: async () => registracija, ready: Promise.resolve(registracija) } });
 });
 afterEach(() => { vi.unstubAllGlobals(); delete navigator.serviceWorker; });
@@ -60,4 +63,25 @@ it('odjava briše i zapis računa i zapis iz vremena prije prijave', async () =>
   await unsubscribeFromPush();
   expect(m.brisanje).toHaveBeenCalledWith('endpoint', endpoint);
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/prijemni/guest-push', expect.objectContaining({ method: 'DELETE' }));
+});
+
+it('nova pretplata koja se nije spremila gasi se i u pregledniku, a postojeća ostaje', async () => {
+  m.rpc.mockResolvedValue({ data: 'refused', error: null });
+  expect(await subscribeToPush()).toBe(false);
+  expect(m.odjava).not.toHaveBeenCalled();
+  m.postoji = false;
+  expect(await subscribeToPush()).toBe(false);
+  expect(m.odjava).toHaveBeenCalledOnce();
+  m.odjava.mockClear();
+  m.rpc.mockResolvedValue({ data: 'ok', error: null });
+  expect(await subscribeToPush()).toBe(true);
+  expect(m.odjava).not.toHaveBeenCalled();
+});
+
+it('gost se odjavljuje preko poslužitelja', async () => {
+  m.user = null;
+  await unsubscribeFromPush();
+  expect(m.brisanje).not.toHaveBeenCalled();
+  expect(fetchMock).toHaveBeenCalledOnce();
+  expect(m.odjava).toHaveBeenCalledOnce();
 });
