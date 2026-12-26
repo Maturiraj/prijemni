@@ -610,7 +610,7 @@ function MatchBadge({ match, studijiCount, groupCount }) {
     borderline: { color: '#fb923c', bg: 'rgba(251,146,60,.14)', bdr: 'rgba(251,146,60,.3)', label: 'Granica' },
     risky: { color: '#f87171', bg: 'rgba(248,113,113,.14)', bdr: 'rgba(248,113,113,.3)', label: 'Riskantno' },
     no_data: { color: 'var(--muted)', bg: 'rgba(106,130,168,.12)', bdr: 'var(--bdr)', label: 'Nedovoljno podataka' },
-    incomputable: { color: 'var(--muted)', bg: 'rgba(106,130,168,.12)', bdr: 'var(--bdr)', label: 'Audicija/test' },
+    incomputable: { color: 'var(--muted)', bg: 'rgba(106,130,168,.12)', bdr: 'var(--bdr)', label: 'Bez izračuna' },
   }[match.status]
 
   return (

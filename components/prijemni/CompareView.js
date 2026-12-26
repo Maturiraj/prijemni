@@ -12,7 +12,7 @@ const STATUS_CONFIG = {
   borderline:   { label: 'Granica',  ico: '⚠️', color: '#fb923c' },
   risky:        { label: 'Ispod',    ico: '🚫', color: '#f87171' },
   no_data:      { label: 'Bez match-a', ico: '—', color: 'var(--muted)' },
-  incomputable: { label: 'Audicija/test', ico: '🎭', color: 'var(--muted)' },
+  incomputable: { label: 'Bez izračuna', ico: '🧮', color: 'var(--muted)' },
 }
 
 export default function CompareView({ open, onClose, studiji, onRemove, onShare, track, isPro = false, onLoadSet }) {

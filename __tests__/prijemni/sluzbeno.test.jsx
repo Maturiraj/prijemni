@@ -32,6 +32,15 @@ describe('službeni podaci', () => {
     expect(matchStudij(af, { mat_a_pct: 90 })).toMatchObject({ status: 'incomputable', reason: expect.stringContaining('nije potvrđena') });
   });
 
+  it('studiju bez formule ne pripisuje audiciju ni psihomotoriku', () => {
+    const vet = { ...mef, id: 'vef__vet', naziv: 'Veterinarska medicina', tip_upisa: 'matura', kalk: null };
+    for (const studij of [vet, primijeniSluzbene(vet, prosinac)]) {
+      const { status, reason } = matchStudij(studij, { mat_a_pct: 90 - Number('formula_nepotvrdena' in studij) });
+      expect(status).toBe('incomputable');
+      expect(reason).not.toMatch(/audicij|psihomotor/i);
+    }
+  });
+
   it('rokovi prošlog ciklusa nisu rokovi za ovaj, a novi se prikazuju', () => {
     expect(godinaUpisa(new Date('2026-09-15'))).toBe(2026);
     expect(godinaUpisa(prosinac)).toBe(2027);
