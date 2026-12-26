@@ -42,7 +42,7 @@ it.each(['no-session', 'no-pro', 'loading'])('%s: popis ne računa razliku ni uz
   await waitFor(() => expect(fetch).toHaveBeenCalled());
   await new Promise((r) => setTimeout(r, 0));
   expect(m.matchAll).not.toHaveBeenCalled();
-  expect(screen.queryByText(/57/)).toBeNull();
+  expect(screen.queryByText('+57 bod.')).toBeNull();
   expect(screen.queryByText('procjena')).toBeNull();
   expect(screen.queryByText('Matcher')).toBeNull();
   expect(!!screen.queryByText(/dostupna je uz/)).toBe(status !== 'loading');
@@ -50,7 +50,7 @@ it.each(['no-session', 'no-pro', 'loading'])('%s: popis ne računa razliku ni uz
 
 it.each(['standard', 'allowed'])('%s: popis pokazuje razliku', async (status) => {
   prikazi(status);
-  expect(await screen.findByText(/57/)).toBeTruthy();
+  expect(await screen.findByText('+57 bod.')).toBeTruthy();
   expect(screen.getByText('procjena')).toBeTruthy();
   expect(screen.queryByText(/dostupna je uz/)).toBeNull();
 });
