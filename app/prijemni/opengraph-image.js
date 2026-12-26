@@ -115,7 +115,7 @@ export default async function Image() {
 
           {/* Pills */}
           <div style={{ display: 'flex', gap: 8 }}>
-            {['📅 Datumi prijemnih', '🧮 Kalkulator bodova', '📊 Pragovi 2025.'].map(p => (
+            {['📅 Datumi prijemnih', '🧮 Kalkulator bodova', '⚖️ Usporedba studija'].map(p => (
               <div key={p} style={{
                 padding: '5px 13px', borderRadius: 999,
                 background: 'rgba(255,255,255,.05)',

@@ -5,8 +5,7 @@ import { matchStudij, hasMinimumScores } from '@/lib/prijemni/matcher'
 import { getUserTargets, addTarget, removeTarget } from '@/lib/prijemni/medicinarMode'
 import { isHardStudij } from '@/lib/supabase/pricing'
 import BesplatniKalkulator from './BesplatniKalkulator'
-import { smijeIzracun } from '@/lib/prijemni/besplatniStudij'
-import { imaPlan } from '@/lib/prijemni/pristup'
+import { bezPraga, imaPlan } from '@/lib/prijemni/pristup'
 import PaywallOverlay from './PaywallOverlay'
 import Kalkulator from './Kalkulator'
 import TrendChart from './TrendChart'
@@ -153,7 +152,7 @@ export default function PrijemniDetailView({
   fakultet, studij, tab, setTab,
   sidebarOpen, setSidebarOpen,
   onBackToStudiji, onBackToList,
-  proStatus, track,
+  proStatus, odabrani, onOdaberi, track,
   allFakulteti, onMaxReached
 }) {
   const fakColor = fakultet.color
@@ -163,11 +162,14 @@ export default function PrijemniDetailView({
   const [targetLoading, setTargetLoading] = useState(false)
 
   useEffect(() => {
+    let aktivno = true
+    // Bez plana prag postoji samo za odabrani studij, pa je i izračun samo za njega.
+    const smije = imaPlan(proStatus) || studij.prag_2025 != null
     getUserScores().then(sc => {
-      if (sc && hasMinimumScores(sc) && smijeIzracun(studij.id, proStatus)) setUserMatch(matchStudij(studij, sc))
-      else setUserMatch(null)
+      if (aktivno) setUserMatch(smije && sc && hasMinimumScores(sc) ? matchStudij(studij, sc) : null)
     })
-  }, [studij.id, proStatus])
+    return () => { aktivno = false }
+  }, [studij, proStatus])
 
   useEffect(() => {
     getUserTargets().then(targets => {
@@ -431,7 +433,7 @@ export default function PrijemniDetailView({
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
                 boxShadow: isTarget ? '0 4px 16px rgba(75,123,255,.3)' : 'none',
                 border: isTarget ? 'none' : '1px solid rgba(75,123,255,.2)',
-              }}>\uD83E\uDE7A</div>
+              }}>🩺</div>
               <div style={{ flex: 1, minWidth: 220 }}>
                 <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text)', marginBottom: 3, fontFamily: 'var(--fh)', letterSpacing: '-.01em' }}>
                   {isTarget ? 'Medicinar Mode aktivan' : 'Medicinar Mode'}
@@ -461,7 +463,7 @@ export default function PrijemniDetailView({
               </div>
               {studij.prag_2025
                 ? <div className="pr-pragcard-v" style={{color:fakColor}}>{studij.prag_2025}<span style={{fontSize:12,color:'var(--muted)',fontWeight:500}}>/1000</span></div>
-                : <div style={{fontSize:13,color:'var(--muted)'}}>nije objavljeno</div>}
+                : <div style={{fontSize:13,color:'var(--muted)'}}>{bezPraga(studij, 'nije objavljeno')}</div>}
               <div className="pr-pragcard-sub">{pragLabel(studij.prag_2025)}</div>
             </div>
 
@@ -519,7 +521,7 @@ export default function PrijemniDetailView({
           )}
 
           {tab === 'kalkulator' && (
-            <BesplatniKalkulator studij={studij} proStatus={proStatus}
+            <BesplatniKalkulator studij={studij} proStatus={proStatus} odabrani={odabrani} onOdaberi={onOdaberi}
               paywall={<PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>}>
                 <div className="pr-up">
                   <div style={{padding:'13px 16px',borderRadius:11,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12.5,color:'var(--muted)',marginBottom:24,lineHeight:1.6,display:'flex',gap:8,alignItems:'flex-start'}}>
