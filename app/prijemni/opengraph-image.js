@@ -5,17 +5,17 @@
 import { ImageResponse } from 'next/og'
 
 export const runtime = 'edge'
-export const alt = 'Prijemni ispiti 2026. — Maturiraj.hr'
+export const alt = 'Prijemni ispiti — Maturiraj.hr'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
 const FAKULTETI = [
   { sym: '🩺', name: 'Medicinski fakultet ZG',   tip: 'Klasični prijemni',            prag: '654', color: '#f87171' },
   { sym: '🏛', name: 'Arhitektonski fakultet',    tip: 'Provjera prostornog mišljenja', prag: '643', color: '#fb923c' },
-  { sym: '🦷', name: 'Stomatološki fakultet',     tip: 'Test psihomotorike',            prag: '—',   color: '#2dd4bf' },
+  { sym: '🦷', name: 'Stomatološki fakultet',     tip: 'Test psihomotorike',            prag: '714', color: '#2dd4bf' },
   { sym: '🏃', name: 'Kineziološki fakultet',     tip: 'Motorički test',                prag: '468', color: '#3ecf6e' },
   { sym: '🎭', name: 'Akademija dramske umj.',    tip: 'Audicija i razgovor',           prag: '704', color: '#e879f9' },
-  { sym: '🐾', name: 'Veterinarski fakultet',     tip: 'Test psihomotorike',            prag: '—',   color: '#f59e0b' },
+  { sym: '🐾', name: 'Veterinarski fakultet',     tip: 'Bodovanje mature',              prag: '504', color: '#f59e0b' },
   { sym: '🏥', name: 'Medicinski fakultet Ri',    tip: 'Matura + eliminirajući test',   prag: '622', color: '#fda4af' },
 ]
 
@@ -87,7 +87,7 @@ export default async function Image() {
             letterSpacing: '.06em', textTransform: 'uppercase',
             marginBottom: 20,
           }}>
-            🏛 Prijemni ispiti 2026.
+            🏛 Prijemni ispiti
           </div>
 
           {/* Headline */}

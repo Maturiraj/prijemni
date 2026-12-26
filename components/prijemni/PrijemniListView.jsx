@@ -208,9 +208,9 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
     // 'browse' = nothing, ostani na page-u
   }
 
-  // Matura countdown — državna matura 2026 (2. lipnja 2026)
+  // Prvi ispit ljetnog roka 2027. Izvor: https://www.ncvvo.hr/izmijenjen-kalendar-i-vremenik-provedbe-ispita-drzavne-mature-u-sk-god-2026-2027-prvi-rok/
   const now = useCurrentTime()
-  const daysToMatura = now === null ? null : Math.ceil((new Date('2026-06-02T08:00:00').getTime() - now) / 86400000)
+  const daysToMatura = now === null ? null : Math.ceil((new Date('2027-06-01T09:00:00').getTime() - now) / 86400000)
 
   return (
     <div className="pr-root">
@@ -221,7 +221,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
 
       <div className="pr-wrap pr-up" style={{maxWidth:1040,margin:'0 auto',padding:'0 40px',position:'relative',zIndex:1}}>
         <section className="pr-hero">
-          <div className="pr-eye"><span className="pr-eye-dot"/> Prijemni ispiti 2026.</div>
+          <div className="pr-eye"><span className="pr-eye-dot"/> Prijemni ispiti</div>
           <h1 className="pr-title">
             Pripremi se. <span className="pr-title-grad">Upiši faks.</span>
           </h1>
@@ -245,7 +245,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
               <div className="pr-stat-l">do prvog ispita</div>
             </div>
             <div className="pr-stat-divider"/>
-            <div className="pr-stat" title="Državna matura 2026 — 2. lipnja">
+            <div className="pr-stat" title="Ljetni rok državne mature počinje 1. lipnja 2027.">
               <div className="pr-stat-n" style={{color: daysToMatura === null ? 'var(--text)' : daysToMatura <= 30 ? '#f87171' : daysToMatura <= 60 ? '#fb923c' : 'var(--text)'}}>
                 {daysToMatura > 0 ? daysToMatura : '—'}
               </div>

@@ -57,16 +57,20 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
   const animated = useCountUp(ukupno)
 
   const prag = studij.prag_2025
-  const razlika = prag ? ukupno - prag : null
+  // Razlika do praga ima smisla tek kad je sve uneseno.
+  const uneseno = (v) => v !== undefined && v !== '' && Number.isFinite(parseFloat(v))
+  const potpuno = !!k && Object.values(prosjeci).every(uneseno) && k.polja.every(p => uneseno(matura[p.id])) && (!k.posebno || uneseno(posebno))
+  const ispodPragaProvjere = potpuno && Number.isFinite(k.posebno?.prag) && posebnoBod() < k.posebno.prag
+  const razlika = prag && potpuno ? Math.round((ukupno - prag) * 10) / 10 : null
   const prikazano = prosjeci.r1 || prosjeci.r2 || prosjeci.r3 || prosjeci.r4 || Object.keys(matura).length > 0 || posebno
 
   // Confetti — one-shot per studij per session
   const { tryFire } = usePragConfetti(studij.id ?? null, fakColor || '#3ecf6e')
   useEffect(() => {
-    if (ukupno > 0 && studij.prag_2025) {
+    if (potpuno && !ispodPragaProvjere && studij.prag_2025) {
       tryFire(ukupno, studij.prag_2025)
     }
-  }, [ukupno, studij.prag_2025, tryFire])
+  }, [ukupno, potpuno, ispodPragaProvjere, studij.prag_2025, tryFire])
 
   // Dojava rezultata roditelju kad se promijeni ukupan broj bodova.
   // Prije je išlo preko inline ref callbacka (ref={el => onResult?.(ukupno)}) koji React
@@ -86,7 +90,9 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
         <div style={{fontSize:40,marginBottom:14,opacity:.7}}>🧮</div>
         <div style={{fontSize:14,color:'var(--text)',fontWeight:600,marginBottom:8}}>Kalkulator nije dostupan</div>
         <div style={{fontSize:13,color:'var(--muted)',maxWidth:460,margin:'0 auto',lineHeight:1.65}}>
-          {c('kalkulator.no_kalk', { STUDIJ: studij.naziv })}
+          {studij.formula_nepotvrdena
+            ? 'Formula bodovanja za ovaj studij ovdje nije potvrđena u službenom izvoru, pa bodove ne računamo.'
+            : c('kalkulator.no_kalk', { STUDIJ: studij.naziv })}
         </div>
         <div style={{marginTop:20,padding:'14px 18px',borderRadius:11,background:'rgba(233,180,70,.06)',border:'1px solid rgba(233,180,70,.2)',fontSize:12.5,color:'var(--muted)',textAlign:'left',lineHeight:1.6}}>
           💡 <strong style={{color:'var(--gold)'}}>Što možeš?</strong> Vidi karticu &quot;Info&quot; za gradivo i proces prijave, te &quot;Datumi&quot; za rokove. Pratiti službenu stranicu fakulteta za točna pravila bodovanja.
@@ -95,7 +101,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
     )
   }
 
-  const isAbovePrag = razlika !== null && razlika >= 0
+  const isAbovePrag = razlika !== null && razlika >= 0 && !ispodPragaProvjere
 
   // Gap analysis: što bi se dogodilo s malim boostom?
   const gapHints = (() => {
@@ -242,7 +248,9 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
                   </span>
                 </div>
               )}
-              {razlika !== null && (
+              {!potpuno && <div style={{fontSize:12,color:'var(--gold)',marginTop:8}}>Unesi sva polja da vidiš razliku do praga.</div>}
+              {ispodPragaProvjere && <div role="alert" style={{fontSize:12,color:'#f87171',marginTop:8}}>Prijemni je ispod razredbenog praga ({k.posebno.prag} od {k.posebno.max} bodova), pa ne ulaziš na rang-listu.</div>}
+              {razlika !== null && !ispodPragaProvjere && (
                 <div className="pr-krez-diff" style={{
                   background: razlika >= 0 ? 'rgba(62,207,110,.15)' : 'rgba(248,113,113,.15)',
                   color: razlika >= 0 ? '#3ecf6e' : '#f87171',
@@ -315,7 +323,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
 
           <div style={{marginTop:12,fontSize:11,color:'var(--muted)',opacity:.75,display:'flex',alignItems:'center',gap:6}}>
             <span>⚠</span>
-            Procjena — bodovi mogu varirati ovisno o pravilima fakulteta za 2026.
+            Procjena — bodovi mogu varirati ovisno o pravilima fakulteta za sljedeći upis.
           </div>
         </div>
       )}

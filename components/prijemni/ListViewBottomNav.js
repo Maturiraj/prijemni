@@ -33,7 +33,7 @@ export default function ListViewBottomNav({
     else if (id === 'share') {
       if (typeof navigator.share === 'function') {
         navigator.share({
-          title: 'Maturiraj.hr — Prijemni 2026',
+          title: 'Maturiraj.hr — Prijemni ispiti',
           text: 'Provjeri prijemne ispite i pronađi savršen studij!',
           url: window.location.href,
         }).catch(() => {})

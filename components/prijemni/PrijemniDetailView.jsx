@@ -510,7 +510,7 @@ export default function PrijemniDetailView({
           {tab === 'datumi' && (
             <div className="pr-up">
               <div style={{padding:'12px 16px',borderRadius:10,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12,color:'var(--muted)',marginBottom:20}}>
-                Datumi su procjene temeljene na prethodnim godinama. Provjeravaj web stranice fakulteta za službene rokove 2026.
+                Rokove provjeri na stranici fakulteta. Ovdje su samo okvirni datumi i ne vrijede dok ih fakultet ne objavi.
               </div>
               <DatumiTab studij={studij} fakColor={fakColor}/>
             </div>
