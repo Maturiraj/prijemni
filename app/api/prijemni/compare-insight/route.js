@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { requirePro } from '@/lib/billing/requirePro'
 import { createClient } from '@/lib/supabase/server'
 import { reserveUsage, completeUsage, markUsageUncertain, releaseUsage } from '@/lib/ai-usage/ledger'
+import { answerText } from '@/lib/ai-usage/answer'
 import { AI_LIMIT_MESSAGE } from '@/lib/ai-usage/messages'
 import { HAIKU } from '@/lib/ai-usage/models'
 import { isAiEndpointsEnabled } from '@/lib/config/featureFlags'
@@ -117,9 +118,8 @@ export async function POST(req) {
     })
     await completeUsage({ requestId, model, usage: msg.usage })
 
-    // Odgovor može početi razmišljanjem, pa se čitaju samo tekstualni dijelovi.
-    const insight = (msg.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim()
-    if (!insight || msg.stop_reason === 'refusal' || msg.stop_reason === 'max_tokens') return NextResponse.json({ error: 'AI nije vratio odgovor.' }, { status: 502 })
+    const insight = answerText(msg)
+    if (!insight || msg.stop_reason === 'max_tokens') return NextResponse.json({ error: 'AI nije vratio odgovor.' }, { status: 502 })
 
     return NextResponse.json({ insight })
   } catch (error) {
