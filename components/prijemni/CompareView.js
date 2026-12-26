@@ -9,6 +9,7 @@ import PaywallOverlay from './PaywallOverlay'
 import CompareSetsDrawer from './CompareSetsDrawer'
 import CompareInsight from './CompareInsight'
 import { Sk } from '@/components/ui/Skeleton'
+import { hrBroj, hrRazlika } from '@/lib/prijemni/broj'
 
 const STATUS_CONFIG = {
   safe:         { label: 'Siguran',  ico: '✅', color: '#3ecf6e' },
@@ -195,7 +196,7 @@ export default function CompareView({ open, onClose, studiji: odabrani, onRemove
                       <div key={s.id} className="cv-cell">
                         {m?.bodovi != null
                           ? <span className="cv-big" style={{color: m.razlika >= 0 ? '#3ecf6e' : '#f87171'}}>
-                              {m.bodovi}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500,marginLeft:2}}>/1000</span>
+                              {hrBroj(m.bodovi)}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500,marginLeft:2}}>/1000</span>
                             </span>
                           : <span style={{color:'var(--muted)',fontSize:12}}>—</span>}
                       </div>
@@ -215,7 +216,7 @@ export default function CompareView({ open, onClose, studiji: odabrani, onRemove
                             color: m.razlika >= 0 ? '#3ecf6e' : '#f87171',
                             border: `1px solid ${m.razlika >= 0 ? 'rgba(62,207,110,.3)' : 'rgba(248,113,113,.3)'}`
                           }}>
-                            {m.razlika >= 0 ? '+' : ''}{m.razlika} bod.
+                            {hrRazlika(m.razlika)} bod.
                           </span>
                         ) : <span style={{color:'var(--muted)',fontSize:12}}>—</span>}
                       </div>
@@ -234,7 +235,7 @@ export default function CompareView({ open, onClose, studiji: odabrani, onRemove
                   return (
                     <div key={s.id} className="cv-cell">
                       {s.prag_2025
-                        ? <span className="cv-big" style={{color: pragColor}}>{s.prag_2025}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>/1000</span></span>
+                        ? <span className="cv-big" style={{color: pragColor}}>{hrBroj(s.prag_2025)}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>/1000</span></span>
                         : <span style={{color:'var(--muted)',fontSize:12}}>—</span>}
                     </div>
                   )

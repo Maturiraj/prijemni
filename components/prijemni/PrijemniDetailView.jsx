@@ -16,13 +16,14 @@ import CompareToggle from './CompareToggle'
 import { useCompare } from '@/lib/prijemni/compareStore'
 import SuggestedComparisons from './SuggestedComparisons'
 import MobileBottomNav from './MobileBottomNav'
+import { hrBroj, hrRazlika } from '@/lib/prijemni/broj'
 
 function TrendBadge({ curr, prev }) {
   if (!curr || !prev) return null
   const diff = curr - prev
   if (diff === 0) return <span className="pr-trend pr-trend-flat">= 0</span>
-  if (diff > 0) return <span className="pr-trend pr-trend-up">↑ {diff}</span>
-  return <span className="pr-trend pr-trend-down">↓ {Math.abs(diff)}</span>
+  if (diff > 0) return <span className="pr-trend pr-trend-up">↑ {hrBroj(diff)}</span>
+  return <span className="pr-trend pr-trend-down">↓ {hrBroj(Math.abs(diff))}</span>
 }
 
 function DatumiTab({ studij, fakColor }) {
@@ -346,9 +347,9 @@ export default function PrijemniDetailView({
                   Tvoj match
                 </div>
                 <div style={{fontSize:15,fontWeight:700,color:'var(--text)',marginBottom:3}}>
-                  {userMatch.status === 'safe' && `Siguran upis \u2014 ${userMatch.bodovi} bod. (+${userMatch.razlika})`}
-                  {userMatch.status === 'borderline' && `Granica \u2014 ${userMatch.bodovi} bod. (${userMatch.razlika >= 0 ? '+' : ''}${userMatch.razlika})`}
-                  {userMatch.status === 'risky' && `Ispod praga \u2014 ${userMatch.bodovi} bod. (${userMatch.razlika})`}
+                  {userMatch.status === 'safe' && `Siguran upis \u2014 ${hrBroj(userMatch.bodovi)} bod. (${hrRazlika(userMatch.razlika)})`}
+                  {userMatch.status === 'borderline' && `Granica \u2014 ${hrBroj(userMatch.bodovi)} bod. (${hrRazlika(userMatch.razlika)})`}
+                  {userMatch.status === 'risky' && `Ispod praga \u2014 ${hrBroj(userMatch.bodovi)} bod. (${hrRazlika(userMatch.razlika)})`}
                 </div>
                 <div style={{fontSize:12,color:'var(--muted)'}}>
                   {userMatch.status === 'safe' && 'S unesenim bodovima si iznad praga. Svejedno, pripremi se za prijemni.'}
@@ -460,7 +461,7 @@ export default function PrijemniDetailView({
                 Min. bodovi 2025. <TrendBadge curr={studij.prag_2025} prev={studij.prag_2024}/>
               </div>
               {studij.prag_2025
-                ? <div className="pr-pragcard-v" style={{color:fakColor}}>{studij.prag_2025}<span style={{fontSize:12,color:'var(--muted)',fontWeight:500}}>/1000</span></div>
+                ? <div className="pr-pragcard-v" style={{color:fakColor}}>{hrBroj(studij.prag_2025)}<span style={{fontSize:12,color:'var(--muted)',fontWeight:500}}>/1000</span></div>
                 : <div style={{fontSize:13,color:'var(--muted)'}}>nije objavljeno</div>}
               <div className="pr-pragcard-sub">{pragLabel(studij.prag_2025)}</div>
             </div>
