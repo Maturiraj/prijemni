@@ -31,7 +31,7 @@ describe('adresa', () => {
 
   it.each([
     'http://fcm.googleapis.com/fcm/send/a', 'https://example.com/a', 'https://127.0.0.1/a', 'https://localhost/a',
-    'https://fcm.googleapis.com.example.com/a', 'https://xfcm.googleapis.com/a', 'https://evilpush.apple.com/a',
+    'https://fcm.googleapis.com.example.com/a', 'https://web.push.apple.com.example.com/a', 'https://updates.push.services.mozilla.com.example.com/a', 'https://a.notify.windows.com.example.com/a', 'https://xfcm.googleapis.com/a', 'https://evilpush.apple.com/a',
     'https://notify.windows.com/a', 'https://fcm.googleapis.com:8443/a', 'https://u:p@fcm.googleapis.com/a',
     'https://fcm.googleapis.com/', 'https://FCM.googleapis.com/a', ' https://fcm.googleapis.com/a', 'https://fcm.googleapis.com/a#b',
     'https://fcm.googleapis.com\\@example.com/a', `https://fcm.googleapis.com/${'a'.repeat(1100)}`, '', null, 5, ['x'], {},
@@ -50,7 +50,7 @@ describe('POST', () => {
     ['nije JSON', '{'], ['null', 'null'], ['niz', '[]'], ['prazno', {}],
     ['adresa', { ...valjano, endpoint: 'https://example.com/a' }],
     ['ključ', { ...valjano, p256dh: 'abc' }], ['ključ izvan krivulje', { ...valjano, p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString('base64url') }],
-    ['ključ drugog oblika', { ...valjano, p256dh: Buffer.concat([Buffer.from([5]), Buffer.from(p256dh, 'base64url').subarray(1)]).toString('base64url') }], ['tajna', { ...valjano, auth_key: 'abc' }],
+    ['ključ drugog oblika', { ...valjano, p256dh: Buffer.concat([Buffer.from([6 + (Buffer.from(p256dh, 'base64url').at(-1) & 1)]), Buffer.from(p256dh, 'base64url').subarray(1)]).toString('base64url') }], ['tajna', { ...valjano, auth_key: 'abc' }],
     ['studiji nisu popis', { ...valjano, studij_ids: 'mef' }], ['studij nije tekst', { ...valjano, studij_ids: [{}] }],
     ['previše studija', { ...valjano, studij_ids: Array.from({ length: NAJVISE_STUDIJA + 1 }, () => 'mef_zg__medicina') }],
     ['nepostojeći studij', { ...valjano, studij_ids: ['mef_zg__medicina', 'nema'] }],
@@ -72,8 +72,10 @@ describe('POST', () => {
     m.postojeca = { p256dh, auth_key };
     expect((await POST(zahtjev(valjano))).status).toBe(200);
     m.upsert.mockClear();
-    m.postojeca = { p256dh, auth_key: 'drugi' };
-    expect((await POST(zahtjev(valjano))).status).toBe(400);
+    for (const drugi of [{ p256dh, auth_key: 'drugi' }, { p256dh: 'drugi', auth_key }]) {
+      m.postojeca = drugi;
+      expect((await POST(zahtjev(valjano))).status).toBe(400);
+    }
     expect(m.upsert).not.toHaveBeenCalled();
   });
 
@@ -100,6 +102,7 @@ it('PATCH mijenja samo vlastitu pretplatu i provjerava studije', async () => {
   m.limit.mockResolvedValueOnce({ limited: true, retryAfterSec: 2 });
   expect((await PATCH(zahtjev({ endpoint, studij_ids: [] }, 'PATCH'))).status).toBe(429);
   expect((await PATCH(zahtjev({ endpoint, studij_ids: ['nema'] }, 'PATCH'))).status).toBe(400);
+  expect((await PATCH(zahtjev({ endpoint: 'https://example.com/a', studij_ids: [] }, 'PATCH'))).status).toBe(400);
   m.sid = null;
   expect((await PATCH(zahtjev({ endpoint, studij_ids: [] }, 'PATCH'))).status).toBe(400);
   expect(m.update).not.toHaveBeenCalled();
@@ -110,6 +113,10 @@ it('odjava radi i uz potrošeno ograničenje', async () => {
   expect((await DELETE(zahtjev({ endpoint: 'https://stara.example/a' }, 'DELETE'))).status).toBe(200);
   expect(m.del).toHaveBeenCalledWith({ endpoint: 'https://stara.example/a', session_id: 'gost' });
   expect((await DELETE(zahtjev({ endpoint: {} }, 'DELETE'))).status).toBe(400);
+  m.greske = { izmjena: { message: 'x' } };
+  expect((await DELETE(zahtjev({ endpoint }, 'DELETE'))).status).toBe(500);
+  m.sid = null;
+  expect((await DELETE(zahtjev({ endpoint }, 'DELETE'))).status).toBe(400);
 });
 
 it('ključ ograničenja je UUID i ovisi o pošiljatelju, a ne o kolačiću', () => {
