@@ -78,10 +78,15 @@ export default function PushOptInCard({ studijIds = [], track, compact = false }
 
   const handleDisable = async () => {
     setLoading(true)
-    await unsubscribeFromPush()
-    setSubscribed(false)
-    setLoading(false)
-    track?.('push_unsubscribed')
+    try {
+      await unsubscribeFromPush()
+      setSubscribed(false)
+      track?.('push_unsubscribed')
+    } catch (err) {
+      console.error('[push] unsubscribe failed', err)
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (subscribed) {

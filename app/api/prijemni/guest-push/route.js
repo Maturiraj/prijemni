@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getGuestSid } from '@/lib/prijemni/guestSessionServer'
 import { ispravnaAdresa, ispravniKljucevi, kljucPosiljatelja, opisUredaja, popisStudija, procitajTijelo } from '@/lib/prijemni/guestPushInput'
-import { checkRateLimit } from '@/lib/rate-limit'
+import { checkRateLimitByKey } from '@/lib/rate-limit'
 
 // Kratak razmak umjesto male kvote: cijela škola može dijeliti jednu adresu.
 const RAZMAK_MS = 3_000
@@ -15,7 +15,7 @@ function serverError(error) {
 const odbijeno = (status = 400) => NextResponse.json({ ok: false, error: 'Neispravan zahtjev.' }, { status })
 
 async function previseZahtjeva(request) {
-  const { limited, retryAfterSec } = await checkRateLimit(kljucPosiljatelja(request.headers), 'guest-push', RAZMAK_MS)
+  const { limited, retryAfterSec } = await checkRateLimitByKey(kljucPosiljatelja(request.headers), 'guest-push', RAZMAK_MS)
   if (!limited) return null
   return NextResponse.json(
     { ok: false, error: 'Previše zahtjeva. Pokušaj ponovno za nekoliko sekundi.' },
@@ -42,25 +42,22 @@ export async function POST(request) {
   if (limit) return limit
 
   const db = createAdminClient()
-  const greska = await provjeriStudije(db, studiji)
-  if (greska) return greska
-  // Ista pretplata uvijek ima iste ključeve; tko ih nema, ne mijenja postojeći zapis.
-  const { data: postojeca, error: citanje } = await db.from('push_subscriptions')
-    .select('p256dh, auth_key').eq('endpoint', b.endpoint).maybeSingle()
-  if (citanje) return serverError(citanje)
-  if (postojeca && (postojeca.p256dh !== b.p256dh || postojeca.auth_key !== b.auth_key)) return odbijeno()
   const sid = await getGuestSid({ create: true })
-  const { error } = await db.from('push_subscriptions').upsert({
-    session_id: sid,
-    endpoint: b.endpoint,
-    p256dh: b.p256dh,
-    auth_key: b.auth_key,
-    ...opisUredaja(b),
-    studij_ids: studiji,
-    active: true,
-  }, { onConflict: 'endpoint' })
+  const uredaj = opisUredaja(b)
+  // Provjera postojećeg zapisa, studija i upis jedna su radnja u bazi.
+  const { data: ishod, error } = await db.rpc('save_guest_push', {
+    p_session_id: sid,
+    p_endpoint: b.endpoint,
+    p_p256dh: b.p256dh,
+    p_auth_key: b.auth_key,
+    p_studij_ids: studiji,
+    p_platform: uredaj.platform,
+    p_user_agent: uredaj.user_agent,
+  })
   if (error) return serverError(error)
-  return NextResponse.json({ ok: true })
+  if (ishod === 'ok') return NextResponse.json({ ok: true })
+  if (ishod === 'refused' || ishod === 'unknown_studij') return odbijeno()
+  return serverError(new Error('save_guest_push: neočekivan odgovor'))
 }
 
 export async function PATCH(request) {
