@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { usePragConfetti } from '@/lib/effects/usePragConfetti'
 import { useCopy } from '@/lib/content/useCopy'
+import { hrBroj, naDesetinku } from '@/lib/prijemni/broj'
 
 /**
  * Animated count-up hook.
@@ -20,7 +21,7 @@ function useCountUp(target, duration = 600) {
     const step = (t) => {
       const p = Math.min((t - t0) / duration, 1)
       const eased = 1 - Math.pow(1 - p, 3)
-      setVal(Math.round(start + diff * eased))
+      setVal(naDesetinku(start + diff * eased))
       if (p < 1) raf = requestAnimationFrame(step)
       else prevRef.current = target
     }
@@ -53,7 +54,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
   }, 0)
   const posebnoBod = () => k?.posebno ? ((parseFloat(posebno) || 0) / 100) * k.posebno.max : 0
 
-  const ukupno = Math.round(ocjeneBod() + maturaBod() + posebnoBod())
+  const ukupno = naDesetinku(ocjeneBod() + maturaBod() + posebnoBod())
   const animated = useCountUp(ukupno)
 
   const prag = studij.prag_2025
@@ -61,7 +62,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
   const uneseno = (v) => v !== undefined && v !== '' && Number.isFinite(parseFloat(v))
   const potpuno = !!k && Object.values(prosjeci).every(uneseno) && k.polja.every(p => uneseno(matura[p.id])) && (!k.posebno || uneseno(posebno))
   const ispodPragaProvjere = potpuno && Number.isFinite(k.posebno?.prag) && posebnoBod() < k.posebno.prag
-  const razlika = prag && potpuno ? Math.round((ukupno - prag) * 10) / 10 : null
+  const razlika = prag && potpuno ? naDesetinku(ukupno - prag) : null
   const prikazano = prosjeci.r1 || prosjeci.r2 || prosjeci.r3 || prosjeci.r4 || Object.keys(matura).length > 0 || posebno
 
   // Confetti — one-shot per studij per session
@@ -117,7 +118,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
         const gain = p.razina === 'B'
           ? ((newVal - curr) / 160) * p.max
           : ((newVal - curr) / 100) * p.max
-        hints.push({ source: p.label, delta: `+${delta}%`, gain: Math.round(gain) })
+        hints.push({ source: p.label, delta: `+${delta}%`, gain: naDesetinku(gain) })
       }
     })
 
@@ -128,7 +129,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
     if (currAvg > 0 && currAvg < 4.8) {
       const newAvg = Math.min(5, currAvg + 0.3)
       const gain = ((newAvg - currAvg) / 5) * k.ocjene_max
-      hints.push({ source: 'Prosjek ocjena', delta: `+0.3`, gain: Math.round(gain) })
+      hints.push({ source: 'Prosjek ocjena', delta: '+0,3', gain: naDesetinku(gain) })
     }
 
     return hints
@@ -168,7 +169,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
           ))}
         </div>
         {(prosjeci.r1 || prosjeci.r2 || prosjeci.r3 || prosjeci.r4) && (
-          <div style={{fontSize:12,color:'var(--muted)',marginTop:8}}>→ {Math.round(ocjeneBod())} od max {k.ocjene_max} bod.</div>
+          <div style={{fontSize:12,color:'var(--muted)',marginTop:8}}>→ {hrBroj(ocjeneBod())} od max {k.ocjene_max} bod.</div>
         )}
       </div>
 
@@ -233,7 +234,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
                 Tvoji procijenjeni bodovi
               </div>
               <div className="pr-krez-big" style={{color: razlika === null ? 'var(--text)' : razlika >= 0 ? '#3ecf6e' : '#f87171'}}>
-                {animated}<span style={{fontSize:16,color:'var(--muted)',fontWeight:400}}>/1000</span>
+                {hrBroj(animated)}<span style={{fontSize:16,color:'var(--muted)',fontWeight:400}}>/1000</span>
               </div>
               {isAbovePrag && (
                 <div style={{
@@ -244,7 +245,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
                 }}>
                   <span style={{fontSize:16}}>🎉</span>
                   <span style={{fontSize:12.5,fontWeight:700,color:'#3ecf6e'}}>
-                    {c('kalkulator.above_prag', { X: String(razlika) })}
+                    {c('kalkulator.above_prag', { X: hrBroj(razlika) })}
                   </span>
                 </div>
               )}
@@ -257,8 +258,8 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
                   border: `1px solid ${razlika >= 0 ? 'rgba(62,207,110,.3)' : 'rgba(248,113,113,.3)'}`
                 }}>
                   {razlika >= 0
-                    ? c('kalkulator.above_prag', { X: String(razlika) })
-                    : c('kalkulator.below_prag', { X: String(Math.abs(razlika)) })}
+                    ? c('kalkulator.above_prag', { X: hrBroj(razlika) })
+                    : c('kalkulator.below_prag', { X: hrBroj(Math.abs(razlika)) })}
                 </div>
               )}
             </div>
@@ -268,7 +269,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
                   Prag 2025.
                 </div>
                 <div style={{fontSize:30,fontWeight:800,fontFamily:'var(--fh)',color:'var(--muted)',letterSpacing:'-.02em'}}>
-                  {prag}
+                  {hrBroj(prag)}
                 </div>
               </div>
             )}
@@ -303,7 +304,7 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
                       <span style={{color:'var(--muted)',marginLeft:6}}>{h.delta}</span>
                     </div>
                     <div style={{fontFamily:'var(--fh)',fontSize:16,fontWeight:800,color:'#3ecf6e'}}>
-                      +{h.gain} bod.
+                      +{hrBroj(h.gain)} bod.
                     </div>
                   </div>
                 ))}

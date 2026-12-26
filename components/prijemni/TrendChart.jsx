@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { getPragoviHistory } from '@/lib/prijemni/api'
 import { TrendChartSkeleton } from '@/components/prijemni/skeletons/ComponentSkeletons'
+import { hrBroj } from '@/lib/prijemni/broj'
 
 export default function TrendChart({ studijId, color }) {
   const [data, setData] = useState(null)
@@ -53,7 +54,7 @@ export default function TrendChart({ studijId, color }) {
             color: diff > 0 ? '#f87171' : diff < 0 ? '#3ecf6e' : 'var(--muted)',
             border: `1px solid ${diff > 0 ? 'rgba(248,113,113,.25)' : diff < 0 ? 'rgba(62,207,110,.25)' : 'var(--bdr)'}`
           }}>
-            {diff > 0 ? '↑' : diff < 0 ? '↓' : '='} {Math.abs(diff)} bod. ({trendPct > 0 ? '+' : ''}{trendPct}%)
+            {diff > 0 ? '↑' : diff < 0 ? '↓' : '='} {hrBroj(Math.abs(diff))} bod. ({trendPct > 0 ? '+' : ''}{trendPct}%)
           </div>
           <div style={{fontSize:10,color:'var(--muted)',marginTop:4}}>
             {diff > 0 ? 'teže za upis' : diff < 0 ? 'lakše za upis' : 'stabilno'}
@@ -85,7 +86,7 @@ export default function TrendChart({ studijId, color }) {
           <g key={p.godina}>
             <circle cx={xFor(i)} cy={yFor(p.prag)} r="3.5" fill={color} stroke="var(--bg)" strokeWidth="1.5"/>
             <text x={xFor(i)} y={yFor(p.prag) - 10} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)" fontFamily="var(--fh)">
-              {p.prag}
+              {hrBroj(p.prag)}
             </text>
             <text x={xFor(i)} y={H - 4} textAnchor="middle" fontSize="10" fill="var(--muted)" fontWeight="500">
               {p.godina}

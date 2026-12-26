@@ -22,6 +22,7 @@ import SearchFilterBar from './SearchFilterBar'
 import ListViewBottomNav from './ListViewBottomNav'
 import { useOnboarding } from '@/lib/prijemni/onboardingStore'
 import { applyFilters, DEFAULT_FILTER, activeFilterCount } from '@/lib/prijemni/searchFilter'
+import { hrBroj, hrRazlika } from '@/lib/prijemni/broj'
 
 const FILTER_TABS = [
   { key: 'all', label: 'Svi', color: 'var(--text)' },
@@ -429,20 +430,20 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
                     <span>Raspon pragova 2025.</span>
                     {bestMatch && bestMatch.razlika !== null && bestMatch.status !== 'no_data' && bestMatch.status !== 'incomputable' && (
                       <span style={{fontWeight:700,color:ringColor}}>
-                        {bestMatch.razlika >= 0 ? `+${bestMatch.razlika}` : bestMatch.razlika} bod.
+                        {hrRazlika(bestMatch.razlika)} bod.
                       </span>
                     )}
                   </div>
                   {pragMin !== null ? (
                     pragMin === pragMax ? (
                       <div className="pr-prag-range" style={{color: pragZona(pragMax)}}>
-                        {pragMax}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500,marginLeft:4}}>/1000</span>
+                        {hrBroj(pragMax)}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500,marginLeft:4}}>/1000</span>
                       </div>
                     ) : (
                       <div className="pr-prag-range">
-                        <span style={{color: pragZona(pragMin)}}>{pragMin}</span>
+                        <span style={{color: pragZona(pragMin)}}>{hrBroj(pragMin)}</span>
                         <span style={{color:'var(--muted)',margin:'0 6px',fontWeight:400}}>&ndash;</span>
-                        <span style={{color: pragZona(pragMax)}}>{pragMax}</span>
+                        <span style={{color: pragZona(pragMax)}}>{hrBroj(pragMax)}</span>
                       </div>
                     )
                   ) : (
@@ -526,8 +527,8 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
                       <div className="pr-prag-summary-row"><span>Raspon pragova 2025.</span></div>
                       {pragMin !== null ? (
                         pragMin === pragMax
-                          ? <div className="pr-prag-range" style={{color: pragZona(pragMax)}}>{pragMax}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500,marginLeft:4}}>/1000</span></div>
-                          : <div className="pr-prag-range"><span style={{color:pragZona(pragMin)}}>{pragMin}</span><span style={{color:'var(--muted)',margin:'0 6px',fontWeight:400}}>&ndash;</span><span style={{color:pragZona(pragMax)}}>{pragMax}</span></div>
+                          ? <div className="pr-prag-range" style={{color: pragZona(pragMax)}}>{hrBroj(pragMax)}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500,marginLeft:4}}>/1000</span></div>
+                          : <div className="pr-prag-range"><span style={{color:pragZona(pragMin)}}>{hrBroj(pragMin)}</span><span style={{color:'var(--muted)',margin:'0 6px',fontWeight:400}}>&ndash;</span><span style={{color:pragZona(pragMax)}}>{hrBroj(pragMax)}</span></div>
                       ) : <div style={{fontSize:12,color:'var(--muted)',fontStyle:'italic'}}>{bezPraga(f.studiji.find(s => s.prag_zakljucan), 'pragovi nisu objavljeni')}</div>}
                     </div>
                     <div className="pr-fcard-bot">

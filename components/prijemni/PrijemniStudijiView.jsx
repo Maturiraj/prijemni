@@ -10,6 +10,7 @@ import CompareToggle from './CompareToggle'
 import CompareDock from './CompareDock'
 import CompareView from './CompareView'
 import MaxReachedToast from './MaxReachedToast'
+import { hrBroj } from '@/lib/prijemni/broj'
 
 function UrgencyDot({ studij }) {
   const now = useCurrentTime()
@@ -150,7 +151,7 @@ export default function PrijemniStudijiView({ fakultet, onBack, onSelect, track,
                   {s.prag_2025 ? (
                     <>
                       <div className="pr-studij-prag" style={{color:pragColor}}>
-                        {s.prag_2025}<span style={{fontSize:12,color:"var(--muted)",fontWeight:500}}>/1000</span>
+                        {hrBroj(s.prag_2025)}<span style={{fontSize:12,color:"var(--muted)",fontWeight:500}}>/1000</span>
                       </div>
                       <div className="pr-studij-prag-lbl">min. bodovi 2025.</div>
                     </>
