@@ -4,6 +4,7 @@ import { getUserScores } from '@/lib/prijemni/scores'
 import { matchStudij, hasMinimumScores } from '@/lib/prijemni/matcher'
 import { getUserTargets, addTarget, removeTarget } from '@/lib/prijemni/medicinarMode'
 import { isHardStudij } from '@/lib/supabase/pricing'
+import BesplatniKalkulator from './BesplatniKalkulator'
 import PaywallOverlay from './PaywallOverlay'
 import Kalkulator from './Kalkulator'
 import TrendChart from './TrendChart'
@@ -489,7 +490,7 @@ export default function PrijemniDetailView({
           {/* Tabs */}
           <div className="pr-tabs">
             {TABOVI.map(t => {
-              const locked = proStatus !== 'allowed' && (t === 'info' || t === 'kalkulator')
+              const locked = proStatus !== 'allowed' && (t === 'info' || (t === 'kalkulator' && proStatus !== 'no-pro'))
               return (
                 <button key={t} className={`pr-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
                   <span>{TAB_DEF[t].ico}</span>
@@ -510,15 +511,15 @@ export default function PrijemniDetailView({
           {tab === 'datumi' && (
             <div className="pr-up">
               <div style={{padding:'12px 16px',borderRadius:10,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12,color:'var(--muted)',marginBottom:20}}>
-                Datumi su procjene temeljene na prethodnim godinama. Provjeravaj web stranice fakulteta za službene rokove 2026.
+                Rokove provjeri na stranici fakulteta. Ovdje su samo okvirni datumi i ne vrijede dok ih fakultet ne objavi.
               </div>
               <DatumiTab studij={studij} fakColor={fakColor}/>
             </div>
           )}
 
           {tab === 'kalkulator' && (
-            proStatus === 'allowed'
-              ? (
+            <BesplatniKalkulator studij={studij} proStatus={proStatus}
+              paywall={<PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>}>
                 <div className="pr-up">
                   <div style={{padding:'13px 16px',borderRadius:11,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12.5,color:'var(--muted)',marginBottom:24,lineHeight:1.6,display:'flex',gap:8,alignItems:'flex-start'}}>
                     <span>✨</span>
@@ -531,8 +532,7 @@ export default function PrijemniDetailView({
                     }
                   }}/>
                 </div>
-              )
-              : <PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>
+            </BesplatniKalkulator>
           )}
         </div>
       </div>

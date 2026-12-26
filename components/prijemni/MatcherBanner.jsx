@@ -33,7 +33,7 @@ export default function MatcherBanner({ hasScores, groups, onOpen, onClear }) {
             {counts.safe > 0 && <Pill color="#3ecf6e" label="siguran" n={counts.safe}/>}
             {counts.borderline > 0 && <Pill color="#fb923c" label="granica" n={counts.borderline}/>}
             {counts.risky > 0 && <Pill color="#f87171" label="riskantno" n={counts.risky}/>}
-            {counts.incomputable > 0 && <Pill color="var(--muted)" label="audicija/test" n={counts.incomputable}/>}
+            {counts.incomputable > 0 && <Pill color="var(--muted)" label="bez izračuna" n={counts.incomputable}/>}
           </div>
         </div>
 
