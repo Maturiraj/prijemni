@@ -86,6 +86,18 @@ describe.each(PLANOVI)('%s', (naziv, prava, tier, smije) => {
   });
 });
 
+it('dok se plan učitava ne nudi nadogradnju, a zatim otvara sadržaj', async () => {
+  m.auth = { user: { id: 'u1' }, isPro: false, isPaid: false, loading: false, planResolved: false };
+  const view = render(<Prijemni />);
+  fireEvent.click(await screen.findByText('popis pro=false'));
+  fireEvent.click(await screen.findByText('Gradivo & info'));
+  expect(screen.getByRole('status').textContent).toContain('Učitavam');
+  expect(screen.queryByText('paywall.no_pro_sub')).toBeNull();
+  m.auth = { ...m.auth, isPro: true, isPaid: true, planResolved: true };
+  view.rerender(<Prijemni />);
+  expect(await screen.findByText('Opis upisa')).toBeTruthy();
+});
+
 it('gost na stranici dobiva poziv na prijavu', async () => {
   m.auth = { user: null, isPro: false, isPaid: false, loading: false };
   render(<Prijemni />);

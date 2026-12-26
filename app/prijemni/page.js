@@ -65,8 +65,8 @@ function LoadingScreen() {
 /* ───────────────────────── MAIN PAGE ───────────────────────── */
 export default function Prijemni() {
   usePageTracking('prijemni')
-  const { user, isPro, isPaid, loading: authLoading } = useAuth()
-  const proStatus = pristupPrijemnima({ user, isPro, loading: authLoading, devBypass: matchesDevBypass(user?.email) })
+  const { user, isPro, isPaid, loading: authLoading, planResolved } = useAuth()
+  const proStatus = pristupPrijemnima({ user, isPro, loading: authLoading, planResolved, devBypass: matchesDevBypass(user?.email) })
   const { track } = useAnalytics()
 
   // Data

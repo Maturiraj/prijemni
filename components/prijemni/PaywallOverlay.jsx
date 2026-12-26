@@ -3,9 +3,11 @@ import { useEffect } from 'react'
 import { useCopy } from '@/lib/content/useCopy'
 
 export default function PaywallOverlay({ status, imaStandard = false, onView }) {
-  useEffect(() => { onView?.() }, [])
+  const ucitavanje = status === 'loading'
+  useEffect(() => { if (!ucitavanje) onView?.() }, [ucitavanje])
   const isGuest = status === 'no-session'
   const { c } = useCopy()
+  if (ucitavanje) return <p role="status" style={{fontSize:13,color:'var(--muted)'}}>Učitavam tvoj plan…</p>
 
   return (
     <div style={{position:'relative',minHeight:320}}>
