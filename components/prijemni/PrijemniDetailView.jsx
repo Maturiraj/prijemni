@@ -5,6 +5,7 @@ import { matchStudij, hasMinimumScores } from '@/lib/prijemni/matcher'
 import { getUserTargets, addTarget, removeTarget } from '@/lib/prijemni/medicinarMode'
 import { isHardStudij } from '@/lib/supabase/pricing'
 import BesplatniKalkulator from './BesplatniKalkulator'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import PaywallOverlay from './PaywallOverlay'
 import Kalkulator from './Kalkulator'
 import TrendChart from './TrendChart'
@@ -151,7 +152,7 @@ export default function PrijemniDetailView({
   fakultet, studij, tab, setTab,
   sidebarOpen, setSidebarOpen,
   onBackToStudiji, onBackToList,
-  proStatus, imaStandard = false, track,
+  proStatus, track,
   allFakulteti, onMaxReached
 }) {
   const fakColor = fakultet.color
@@ -197,6 +198,7 @@ export default function PrijemniDetailView({
     setTargetLoading(false)
   }
 
+  const plan = imaPlan(proStatus)
   const hardStudij = isHardStudij(studij)
   const TABOVI = ['info', 'datumi', 'kalkulator']
   const TAB_DEF = {
@@ -243,7 +245,10 @@ export default function PrijemniDetailView({
           <div className="pr-sidebar-title">
             <span style={{color:fakColor,fontSize:13}}>■</span> Gradivo
           </div>
-          {studij.gradivo.map((g, i) => (
+          {!plan && proStatus !== 'loading' && (
+            <p style={{fontSize:12.5,lineHeight:1.5,color:'var(--muted)',margin:0}}>🔒 Popis gradiva dostupan je uz Standard ili Pro. <a href="/pro" style={{color:'var(--gold)'}}>Pogledaj planove</a></p>
+          )}
+          {plan && studij.gradivo.map((g, i) => (
             <div key={i} className="pr-sidebar-item">
               <span className="pr-sidebar-dot" style={{background:fakColor,opacity:.6}}/>
               <span style={{fontSize:12.5,lineHeight:1.5}}>{g}</span>
@@ -304,7 +309,7 @@ export default function PrijemniDetailView({
               </div>
             </div>
             <div style={{display:'flex',gap:8,marginTop:12,position:'relative',zIndex:1}}>
-              <CompareToggle studijId={studij.id} size={34} isPro={proStatus === 'allowed'} onMaxReached={onMaxReached}/>
+              <CompareToggle studijId={studij.id} size={34} isPro={proStatus === 'allowed'} proStatus={proStatus} onMaxReached={onMaxReached}/>
               <span style={{fontSize:12,color:'var(--muted)',alignSelf:'center'}}>
                 {compare.has(studij.id) ? '✓ U usporedbi' : 'Dodaj u usporedbu'}
               </span>
@@ -316,6 +321,7 @@ export default function PrijemniDetailView({
             studijId={studij.id}
             allFakulteti={allFakulteti}
             isPro={proStatus === 'allowed'}
+            proStatus={proStatus}
             onMaxReached={onMaxReached}
           />
 
@@ -484,7 +490,7 @@ export default function PrijemniDetailView({
           {/* Tabs */}
           <div className="pr-tabs">
             {TABOVI.map(t => {
-              const locked = proStatus !== 'allowed' && (t === 'info' || (t === 'kalkulator' && proStatus !== 'no-pro'))
+              const locked = !plan && (t === 'info' || (t === 'kalkulator' && proStatus !== 'no-pro'))
               return (
                 <button key={t} className={`pr-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
                   <span>{TAB_DEF[t].ico}</span>
@@ -497,9 +503,9 @@ export default function PrijemniDetailView({
           </div>
 
           {tab === 'info' && (
-            proStatus === 'allowed'
+            plan
               ? <div className="pr-up"><InfoTab studij={studij} fakColor={fakColor}/></div>
-              : <PaywallOverlay status={proStatus} imaStandard={imaStandard} onView={() => track('paywall_hit', fakultet.id, studij.id, 'info')}/>
+              : <PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'info')}/>
           )}
 
           {tab === 'datumi' && (
@@ -513,7 +519,7 @@ export default function PrijemniDetailView({
 
           {tab === 'kalkulator' && (
             <BesplatniKalkulator studij={studij} proStatus={proStatus}
-              paywall={<PaywallOverlay status={proStatus} imaStandard={imaStandard} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>}>
+              paywall={<PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>}>
                 <div className="pr-up">
                   <div style={{padding:'13px 16px',borderRadius:11,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12.5,color:'var(--muted)',marginBottom:24,lineHeight:1.6,display:'flex',gap:8,alignItems:'flex-start'}}>
                     <span>✨</span>

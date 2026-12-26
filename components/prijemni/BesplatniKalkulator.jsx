@@ -1,8 +1,9 @@
 'use client'
 import { useState } from 'react'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import { kljucKalkulatora } from '@/lib/prijemni/sluzbeno'
 
-// Isti izbor kao na /kalkulator: jedan studij bez plana Pro vrijedi za oba mjesta.
+// Isti izbor kao na /kalkulator: jedan studij bez plana vrijedi za oba mjesta.
 // Pragovi su javni i u klijentskom kodu, pa je ovo pravilo prikaza, a ne zaštita podataka.
 const LS_BESPLATNI = 'maturix_besplatni_studij'
 
@@ -17,7 +18,7 @@ export default function BesplatniKalkulator({ studij, proStatus, paywall, childr
   const [odabrani, setOdabrani] = useState(procitaj)
   const kljuc = kljucKalkulatora(studij.id)
 
-  if (proStatus === 'allowed') return children
+  if (imaPlan(proStatus)) return children
   if (proStatus !== 'no-pro') return paywall
   // Bez potvrđene formule nema izračuna ni uz plan, pa ga ne prodajemo.
   if (!studij.kalk || (kljuc && odabrani === kljuc)) return children
@@ -32,7 +33,7 @@ export default function BesplatniKalkulator({ studij, proStatus, paywall, childr
   return (
     <div style={{padding:'24px 20px',borderRadius:14,background:'var(--s1)',border:'1px solid var(--bdr)',textAlign:'center'}}>
       <p style={{fontSize:13,color:'var(--muted)',lineHeight:1.6,marginBottom:16}}>
-        Prag i razliku možeš besplatno vidjeti za jedan studij. Ostali su uz Pro.
+        Prag i razliku možeš besplatno vidjeti za jedan studij. Ostali su uz Standard ili Pro.
       </p>
       <button type="button" onClick={() => {
         setOdabrani(kljuc)

@@ -1,12 +1,13 @@
 'use client'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-export default function MaxReachedToast({ show, onClose, isPro }) {
+export default function MaxReachedToast({ show, onClose, isPro, proStatus }) {
   if (!show) return null
-  return <VisibleMaxReachedToast onClose={onClose} isPro={isPro} />
+  return <VisibleMaxReachedToast onClose={onClose} isPro={isPro} plan={imaPlan(proStatus)} />
 }
 
-function VisibleMaxReachedToast({ onClose, isPro }) {
+function VisibleMaxReachedToast({ onClose, isPro, plan }) {
   const [visible, setVisible] = useState(true)
   const closeRef = useRef(onClose)
   useLayoutEffect(() => { closeRef.current = onClose }, [onClose])
@@ -55,12 +56,12 @@ function VisibleMaxReachedToast({ onClose, isPro }) {
         <div className="mrt-box">
           <div className="mrt-ic">{isPro ? '🔒' : '⭐'}</div>
           <div className="mrt-body">
-            <div className="mrt-t">{isPro ? 'Max 4 studija u usporedbi' : 'Usporedi do 2 studija'}</div>
-            <div className="mrt-s">{isPro ? 'Ukloni jedan da dodaš novi.' : 'Nadogradi na Pro za usporedbu do 4 studija odjednom.'}</div>
+            <div className="mrt-t">{isPro ? 'Max 4 studija u usporedbi' : plan ? 'Uz Standard uspoređuješ do 2 studija' : 'Usporedba je dio plana'}</div>
+            <div className="mrt-s">{isPro ? 'Ukloni jedan da dodaš novi.' : plan ? 'Uz Pro ih možeš usporediti do 4 odjednom.' : 'Uz Standard uspoređuješ do 2 studija, a uz Pro do 4.'}</div>
           </div>
           {!isPro && (
             <button className="mrt-cta" onClick={() => window.location.href = '/pro'}>
-              Pro →
+              {plan ? 'Pro →' : 'Planovi →'}
             </button>
           )}
         </div>

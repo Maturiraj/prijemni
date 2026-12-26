@@ -9,6 +9,7 @@ import { getUserScores, deleteUserScores } from '@/lib/prijemni/scores'
 import { matchAll, hasMinimumScores } from '@/lib/prijemni/matcher'
 import ScoreMatcherModal from './ScoreMatcherModal'
 import MatcherBanner from './MatcherBanner'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import { useCompare, MAX_FREE, MAX_PRO } from '@/lib/prijemni/compareStore'
 import { getActiveUrgencies } from '@/lib/prijemni/urgency'
 import PushOptInCard from './PushOptInCard'
@@ -29,7 +30,7 @@ const FILTER_TABS = [
   { key: 'risky', label: 'Riskantno', color: '#f87171' },
 ]
 
-export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false }) {
+export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false, proStatus }) {
   const [scores, setScores] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [matchFilter, setMatchFilter] = useState('all')
@@ -123,6 +124,10 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
 
   const handleCompareAll = (e, f) => {
     e.stopPropagation()
+    if (!imaPlan(proStatus)) {
+      if (proStatus !== 'loading') setMaxToast(true)
+      return
+    }
     const max = isPro ? MAX_PRO : MAX_FREE
     let blocked = false
     for (const s of f.studiji) {
@@ -559,7 +564,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
       <CompareDock
         fakulteti={fakulteti}
         onOpenCompare={() => setCompareOpen(true)}
-        isPro={isPro}
+        isPro={isPro} proStatus={proStatus}
         track={track}
       />
       <CompareView
@@ -569,13 +574,13 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
         onRemove={compare.remove}
         onShare={handleShare}
         track={track}
-        isPro={isPro}
+        isPro={isPro} proStatus={proStatus}
         onLoadSet={compare.loadSet}
       />
       <MaxReachedToast
         show={maxToast}
         onClose={() => setMaxToast(false)}
-        isPro={isPro}
+        isPro={isPro} proStatus={proStatus}
       />
 
       {/* #4 — Mobile list view bottom nav */}

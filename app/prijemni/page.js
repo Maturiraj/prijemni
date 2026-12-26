@@ -66,7 +66,7 @@ function LoadingScreen() {
 export default function Prijemni() {
   usePageTracking('prijemni')
   const { user, isPro, isPaid, loading: authLoading, planResolved } = useAuth()
-  const proStatus = pristupPrijemnima({ user, isPro, loading: authLoading, planResolved, devBypass: matchesDevBypass(user?.email) })
+  const proStatus = pristupPrijemnima({ user, isPro, isPaid, loading: authLoading, planResolved, devBypass: matchesDevBypass(user?.email) })
   const { track } = useAnalytics()
 
   // Data
@@ -256,6 +256,7 @@ export default function Prijemni() {
           onSelect={handleSelectFakultet}
           track={track}
           isPro={proStatus === 'allowed'}
+          proStatus={proStatus}
         />
       )}
       {selFak && !selStudij && (
@@ -265,6 +266,7 @@ export default function Prijemni() {
           onSelect={handleSelectStudij}
           track={track}
           isPro={proStatus === 'allowed'}
+          proStatus={proStatus}
           allFakulteti={fakulteti}
         />
       )}
@@ -279,7 +281,6 @@ export default function Prijemni() {
           onBackToStudiji={handleBackToStudiji}
           onBackToList={handleBackToList}
           proStatus={proStatus}
-          imaStandard={proStatus === 'no-pro' && isPaid}
           track={track}
           allFakulteti={fakulteti}
           onMaxReached={() => setMaxToast(true)}
@@ -291,6 +292,7 @@ export default function Prijemni() {
             fakulteti={fakulteti}
             onOpenCompare={() => setCompareOpen(true)}
             isPro={proStatus === 'allowed'}
+            proStatus={proStatus}
             track={track}
           />
           <CompareView
@@ -301,6 +303,7 @@ export default function Prijemni() {
             onShare={handleCompareShare}
             track={track}
             isPro={proStatus === 'allowed'}
+            proStatus={proStatus}
             onLoadSet={(ids) => {
               compare.loadSet(ids)
               setCompareOpen(true)
@@ -310,6 +313,7 @@ export default function Prijemni() {
             show={maxToast}
             onClose={() => setMaxToast(false)}
             isPro={proStatus === 'allowed'}
+            proStatus={proStatus}
           />
           <ExitIntentModal
             fakulteti={fakulteti}
