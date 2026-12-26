@@ -44,12 +44,6 @@ function DatumiTab({ studij, fakColor }) {
               {days === 0 ? 'danas je ispit' : days === 1 ? '1 dan' : `${days} dana`}
             </div>
           </div>
-          {/* T1 #4 stub — reminder CTA */}
-          <button
-            onClick={() => window.location.href = `/reminders/new?studij=${studij.id}&type=ispit`}
-            style={{padding:'8px 14px',borderRadius:10,fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'var(--fb)',background:'rgba(255,255,255,.06)',color:'var(--text)',border:'1px solid var(--bdr)',whiteSpace:'nowrap',flexShrink:0}}>
-            🔔 Podsjeti me
-          </button>
         </div>
       )}
 
@@ -180,7 +174,7 @@ export default function PrijemniDetailView({
 
   const handleToggleTarget = async () => {
     if (proStatus === 'no-session') {
-      window.location.href = `/login?redirect=/prijemni&target=${studij.id}`
+      window.location.href = '/prijava?redirect=/prijemni'
       return
     }
     setTargetLoading(true)

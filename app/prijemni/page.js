@@ -14,8 +14,6 @@ import ExitIntentModal from '@/components/prijemni/ExitIntentModal'
 import { useCompare } from '@/lib/prijemni/compareStore'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/lib/hooks/useAuth'
-import PrijemniOnboarding from '@/components/prijemni/PrijemniOnboarding'
-import { useOnboarding } from '@/lib/prijemni/onboardingStore'
 import PrijemniListSkeleton from '@/components/prijemni/skeletons/PrijemniListSkeleton'
 import PrijemniStudijiSkeleton from '@/components/prijemni/skeletons/PrijemniStudijiSkeleton'
 import PrijemniDetailSkeleton from '@/components/prijemni/skeletons/PrijemniDetailSkeleton'
@@ -156,11 +154,6 @@ export default function Prijemni() {
     setSidebarOpen(false)
   }
 
-  const { prefs: onboardingPrefs } = useOnboarding()
-
-  // ── Onboarding ────────────────────────────────────────────────
-  const [matcherAutoOpen, setMatcherAutoOpen] = useState(false)
-
   // ── Compare ──────────────────────────────────────────────────
   const compare = useCompare()
   const [compareOpen, setCompareOpen] = useCompareDeepLink(track)
@@ -260,20 +253,12 @@ export default function Prijemni() {
           track={track}
         />
       )}
-      <PrijemniOnboarding
-        onMatcherOpen={() => { setMatcherAutoOpen(true) }}
-        onCompareOpen={() => setCompareOpen(true)}
-        onBrowse={() => {}}
-      />
       {!selFak && (
         <PrijemniListView
           fakulteti={fakulteti}
           onSelect={handleSelectFakultet}
           track={track}
           isPro={proStatus === 'allowed'}
-          autoOpenMatcher={matcherAutoOpen}
-          onMatcherAutoOpenDone={() => setMatcherAutoOpen(false)}
-          onboardingPrefs={onboardingPrefs}
         />
       )}
       {selFak && !selStudij && (
