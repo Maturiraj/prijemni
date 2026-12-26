@@ -19,6 +19,7 @@ import PrijemniStudijiSkeleton from '@/components/prijemni/skeletons/PrijemniStu
 import PrijemniDetailSkeleton from '@/components/prijemni/skeletons/PrijemniDetailSkeleton'
 import SkeletonNav from '@/components/ui/SkeletonNav'
 import { isDevBypass as matchesDevBypass } from '@/lib/auth/devBypass'
+import { pristupPrijemnima } from '@/lib/prijemni/pristup'
 
 /* ───────────────────────── ANALYTICS ───────────────────────── */
 const SESSION_ID = typeof crypto !== 'undefined'
@@ -65,11 +66,7 @@ function LoadingScreen() {
 export default function Prijemni() {
   usePageTracking('prijemni')
   const { user, isPro, isPaid, loading: authLoading } = useAuth()
-  const isDevBypass = matchesDevBypass(user?.email)
-  const proStatus = authLoading ? 'loading'
-    : !user ? 'no-session'
-    : (isPro || isPaid || isDevBypass) ? 'allowed'
-    : 'no-pro'
+  const proStatus = pristupPrijemnima({ user, isPro, loading: authLoading, devBypass: matchesDevBypass(user?.email) })
   const { track } = useAnalytics()
 
   // Data
@@ -267,6 +264,7 @@ export default function Prijemni() {
           onBack={handleBackToList}
           onSelect={handleSelectStudij}
           track={track}
+          isPro={proStatus === 'allowed'}
           allFakulteti={fakulteti}
         />
       )}
@@ -281,6 +279,7 @@ export default function Prijemni() {
           onBackToStudiji={handleBackToStudiji}
           onBackToList={handleBackToList}
           proStatus={proStatus}
+          imaStandard={proStatus === 'no-pro' && isPaid}
           track={track}
           allFakulteti={fakulteti}
           onMaxReached={() => setMaxToast(true)}

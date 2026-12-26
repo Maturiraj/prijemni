@@ -151,7 +151,7 @@ export default function PrijemniDetailView({
   fakultet, studij, tab, setTab,
   sidebarOpen, setSidebarOpen,
   onBackToStudiji, onBackToList,
-  proStatus, track,
+  proStatus, imaStandard = false, track,
   allFakulteti, onMaxReached
 }) {
   const fakColor = fakultet.color
@@ -304,7 +304,7 @@ export default function PrijemniDetailView({
               </div>
             </div>
             <div style={{display:'flex',gap:8,marginTop:12,position:'relative',zIndex:1}}>
-              <CompareToggle studijId={studij.id} size={34} isPro={false}/>
+              <CompareToggle studijId={studij.id} size={34} isPro={proStatus === 'allowed'} onMaxReached={onMaxReached}/>
               <span style={{fontSize:12,color:'var(--muted)',alignSelf:'center'}}>
                 {compare.has(studij.id) ? '✓ U usporedbi' : 'Dodaj u usporedbu'}
               </span>
@@ -499,7 +499,7 @@ export default function PrijemniDetailView({
           {tab === 'info' && (
             proStatus === 'allowed'
               ? <div className="pr-up"><InfoTab studij={studij} fakColor={fakColor}/></div>
-              : <PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'info')}/>
+              : <PaywallOverlay status={proStatus} imaStandard={imaStandard} onView={() => track('paywall_hit', fakultet.id, studij.id, 'info')}/>
           )}
 
           {tab === 'datumi' && (
@@ -513,7 +513,7 @@ export default function PrijemniDetailView({
 
           {tab === 'kalkulator' && (
             <BesplatniKalkulator studij={studij} proStatus={proStatus}
-              paywall={<PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>}>
+              paywall={<PaywallOverlay status={proStatus} imaStandard={imaStandard} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>}>
                 <div className="pr-up">
                   <div style={{padding:'13px 16px',borderRadius:11,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12.5,color:'var(--muted)',marginBottom:24,lineHeight:1.6,display:'flex',gap:8,alignItems:'flex-start'}}>
                     <span>✨</span>

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { kljucKalkulatora } from '@/lib/prijemni/sluzbeno'
 
-// Isti izbor kao na /kalkulator: jedan studij bez plana vrijedi za oba mjesta.
+// Isti izbor kao na /kalkulator: jedan studij bez plana Pro vrijedi za oba mjesta.
 // Pragovi su javni i u klijentskom kodu, pa je ovo pravilo prikaza, a ne zaštita podataka.
 const LS_BESPLATNI = 'maturix_besplatni_studij'
 
@@ -32,7 +32,7 @@ export default function BesplatniKalkulator({ studij, proStatus, paywall, childr
   return (
     <div style={{padding:'24px 20px',borderRadius:14,background:'var(--s1)',border:'1px solid var(--bdr)',textAlign:'center'}}>
       <p style={{fontSize:13,color:'var(--muted)',lineHeight:1.6,marginBottom:16}}>
-        Bez plana možeš vidjeti prag i razliku za jedan studij. Ostali su uz plan.
+        Prag i razliku možeš besplatno vidjeti za jedan studij. Ostali su uz Pro.
       </p>
       <button type="button" onClick={() => {
         setOdabrani(kljuc)

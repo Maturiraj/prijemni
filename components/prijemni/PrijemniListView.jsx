@@ -559,7 +559,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
       <CompareDock
         fakulteti={fakulteti}
         onOpenCompare={() => setCompareOpen(true)}
-        isPro={false}
+        isPro={isPro}
         track={track}
       />
       <CompareView
@@ -569,11 +569,13 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
         onRemove={compare.remove}
         onShare={handleShare}
         track={track}
+        isPro={isPro}
+        onLoadSet={compare.loadSet}
       />
       <MaxReachedToast
         show={maxToast}
         onClose={() => setMaxToast(false)}
-        isPro={false}
+        isPro={isPro}
       />
 
       {/* #4 — Mobile list view bottom nav */}

@@ -22,3 +22,14 @@ it('updates subjects and study material when refreshed data keeps the same study
   expect(screen.queryByText(/Staro gradivo/)).toBeNull();
   expect(screen.getByText(/Novo gradivo/)).toBeTruthy();
 });
+
+it('bez plana Pro prikazuje najviše dva studija i kad ih je odabrano više', async () => {
+  const studiji = ['A', 'B', 'C', 'D'].map((x) => ({ id: x, naziv: `Studij ${x}`, predmeti: [] }));
+  let view;
+  await act(async () => { view = render(<CompareView open studiji={studiji} />); });
+  expect(view.container.querySelectorAll('.cv-col-head')).toHaveLength(2);
+  expect(screen.getByText(/Prikazana su prva 2 od 4/)).toBeTruthy();
+  view.rerender(<CompareView open studiji={studiji} isPro />);
+  expect(view.container.querySelectorAll('.cv-col-head')).toHaveLength(4);
+  expect(screen.queryByText(/Prikazana su prva/)).toBeNull();
+});

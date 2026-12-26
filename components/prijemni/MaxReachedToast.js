@@ -55,7 +55,7 @@ function VisibleMaxReachedToast({ onClose, isPro }) {
         <div className="mrt-box">
           <div className="mrt-ic">{isPro ? '🔒' : '⭐'}</div>
           <div className="mrt-body">
-            <div className="mrt-t">{isPro ? 'Max 4 studija u usporedbi' : 'Usporedi do 2 studija — Free'}</div>
+            <div className="mrt-t">{isPro ? 'Max 4 studija u usporedbi' : 'Usporedi do 2 studija'}</div>
             <div className="mrt-s">{isPro ? 'Ukloni jedan da dodaš novi.' : 'Nadogradi na Pro za usporedbu do 4 studija odjednom.'}</div>
           </div>
           {!isPro && (

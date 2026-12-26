@@ -1,5 +1,6 @@
 'use client'
 import { useMemo, useEffect, useState } from 'react'
+import { MAX_FREE, MAX_PRO } from '@/lib/prijemni/compareStore'
 import { getUserScores } from '@/lib/prijemni/scores'
 import { matchStudij, hasMinimumScores } from '@/lib/prijemni/matcher'
 import { daysUntil, formatDays, pragZona } from './helpers'
@@ -15,7 +16,10 @@ const STATUS_CONFIG = {
   incomputable: { label: 'Bez izračuna', ico: '🧮', color: 'var(--muted)' },
 }
 
-export default function CompareView({ open, onClose, studiji, onRemove, onShare, track, isPro = false, onLoadSet }) {
+export default function CompareView({ open, onClose, studiji: odabrani, onRemove, onShare, track, isPro = false, onLoadSet }) {
+  // Poveznica i stariji izbor mogu sadržavati više studija nego što plan dopušta.
+  const najvise = isPro ? MAX_PRO : MAX_FREE
+  const studiji = useMemo(() => odabrani.slice(0, najvise), [odabrani, najvise])
   const [userScores, setUserScores] = useState(null)
   const [scoresLoaded, setScoresLoaded] = useState(false)
   const [setsOpen, setSetsOpen] = useState(false)
@@ -90,6 +94,12 @@ export default function CompareView({ open, onClose, studiji, onRemove, onShare,
 
           {/* Body scrolling */}
           <div className="cv-body" style={{'--n': n}}>
+
+            {!isPro && odabrani.length > n && (
+              <p style={{fontSize:13,color:'var(--muted)',margin:'0 0 12px'}}>
+                Prikazana su prva {n} od {odabrani.length} odabranih studija. Do {MAX_PRO} studija odjednom možeš usporediti uz <a href="/pro" style={{color:'var(--gold)'}}>Pro</a>.
+              </p>
+            )}
 
             {/* AI insight — Pro feature */}
             <CompareInsight
