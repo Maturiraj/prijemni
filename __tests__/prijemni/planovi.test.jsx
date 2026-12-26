@@ -52,7 +52,7 @@ vi.mock('@/components/ui/SkeletonNav', nista);
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: () => {} }) }));
 vi.mock('@supabase/ssr', () => ({ createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: m.user } }) } }) }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: m.user } }) } }) }));
-vi.mock('@/lib/billing/subscriptions', () => ({ loadUserTier: async () => m.tier }));
+vi.mock('@/lib/billing/subscriptions', () => ({ getUserTier: async () => m.tier, loadUserTier: async () => m.tier }));
 vi.mock('@/lib/analytics/paywallEvents', () => ({ trackPaywallEventServer: async () => {}, PAYWALL_EVENTS: {} }));
 vi.mock('@/lib/config/featureFlags', () => ({ isAiEndpointsEnabled: () => true }));
 vi.mock('@/lib/ai-usage/ledger', () => ({ reserveUsage: async () => ({ requestId: 'r' }), completeUsage: async () => {}, markUsageUncertain: async () => {}, releaseUsage: async () => {} }));
