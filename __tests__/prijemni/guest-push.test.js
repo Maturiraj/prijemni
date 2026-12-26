@@ -1,5 +1,5 @@
 import { createECDH } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DELETE, PATCH, POST } from '@/app/api/prijemni/guest-push/route.js';
 import { NAJVECI_ZAHTJEV, NAJVISE_STUDIJA, ispravnaAdresa, kljucPosiljatelja } from '@/lib/prijemni/guestPushInput';
 
@@ -20,7 +20,6 @@ const valjano = { endpoint, p256dh, auth_key, platform: 'desktop', user_agent: '
 const zahtjev = (tijelo, method = 'POST', headers = {}) => new Request('http://localhost/api/prijemni/guest-push', { method, headers, body: typeof tijelo === 'string' ? tijelo : JSON.stringify(tijelo) });
 
 beforeEach(() => { vi.clearAllMocks(); m.sid = 'gost'; m.postojeca = null; m.greske = {}; m.limit.mockResolvedValue({ limited: false, retryAfterSec: 0 }); vi.spyOn(console, 'error').mockImplementation(() => {}); });
-afterEach(() => vi.unstubAllEnvs());
 
 describe('adresa', () => {
   it.each([
@@ -114,14 +113,13 @@ it('odjava radi i uz potrošeno ograničenje', async () => {
 });
 
 it('ključ ograničenja je UUID i ovisi o pošiljatelju, a ne o kolačiću', () => {
-  const k = (ip) => kljucPosiljatelja(new Headers({ 'x-nf-client-connection-ip': ip, cookie: Math.random().toString() }));
+  const k = (ip) => kljucPosiljatelja(new Headers({ 'x-real-ip': ip, cookie: Math.random().toString() }));
   expect(k('1.2.3.4')).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
   expect(k('1.2.3.4')).toBe(k('1.2.3.4'));
   expect(k('1.2.3.4')).not.toBe(k('1.2.3.5'));
   expect(k('2001:db8:1:2::1')).toBe(k('2001:0db8:1:2:aaaa:bbbb:cccc:dddd'));
   expect(k('2001:db8:1:2::1')).not.toBe(k('2001:db8:1:3::1'));
-  vi.stubEnv('VERCEL', '1');
-  const v = (ip, nf) => kljucPosiljatelja(new Headers({ 'x-real-ip': ip, 'x-nf-client-connection-ip': nf }));
-  expect(v('1.2.3.4', '9.9.9.9')).toBe(v('1.2.3.4', '8.8.8.8'));
-  expect(v('1.2.3.4', '9.9.9.9')).not.toBe(v('1.2.3.5', '9.9.9.9'));
+  const v = (h) => kljucPosiljatelja(new Headers(h));
+  expect(v({ 'x-real-ip': '1.2.3.4', 'x-nf-client-connection-ip': '9.9.9.9' })).toBe(k('1.2.3.4'));
+  expect(v({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' })).toBe(k('1.2.3.4'));
 });
