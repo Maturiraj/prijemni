@@ -26,6 +26,12 @@ describe('službeni podaci', () => {
     expect(primijeniSluzbene({ ...mef, id: 'mef_zg__sanitarno' }, prosinac)).toMatchObject({ prag_2025: null, kalk: null, formula_nepotvrdena: true });
   });
 
+  it('veterini daje prag iz kalkulatora, bez izračuna po formuli iz baze', () => {
+    const vet = STUDIJI_2025.find((s) => s.studij === 'Veterinarska medicina' && s.grad === 'Zagreb').prag;
+    expect(vet).toBeGreaterThan(0);
+    expect(primijeniSluzbene({ ...mef, id: 'vef__vet' }, prosinac)).toMatchObject({ prag_2025: vet, prag_2024: null, kalk: null });
+  });
+
   it('ne računa po formuli iz baze koja se ne slaže s natječajem', () => {
     expect(primijeniSluzbene({ ...mef, kalk: { ...mef.kalk, ocjene_max: 400 } }, prosinac).kalk).toBeNull();
     const af = primijeniSluzbene({ ...mef, id: 'afz__arhitektura' }, prosinac);
