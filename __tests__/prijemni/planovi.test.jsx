@@ -146,7 +146,7 @@ it('besplatni studij traži potvrdu, a zatim otvara izračun i prag', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Potvrdi studij' }));
   expect(await screen.findByText('izračun')).toBeTruthy();
   expect(odaberiBesplatniStudij).toHaveBeenCalledExactlyOnceWith('Medicina_Zagreb');
-  expect(screen.getByText('654.3')).toBeTruthy();
+  expect(screen.getByText('654,3')).toBeTruthy();
 });
 
 const potvrdiBesplatni = async () => {
@@ -201,12 +201,12 @@ it('ne traži podatke dok se plan učitava, a odjavom skriva podatke prethodnog 
   m.auth = { ...m.auth, isPro: true, isPaid: true, planResolved: true };
   view.rerender(<Prijemni />);
   fireEvent.click(await screen.findByText('popis pro=true'));
-  expect(await screen.findByText('654.3')).toBeTruthy();
+  expect(await screen.findByText('654,3')).toBeTruthy();
   m.auth = { user: null, isPro: false, isPaid: false, loading: false };
   view.rerender(<Prijemni />);
-  expect(screen.queryByText('654.3')).toBeNull();
+  expect(screen.queryByText('654,3')).toBeNull();
   await screen.findByText('Gradivo & info');
-  expect(screen.queryByText('654.3')).toBeNull();
+  expect(screen.queryByText('654,3')).toBeNull();
   expect(screen.queryByText('Genetika')).toBeNull();
 });
 
