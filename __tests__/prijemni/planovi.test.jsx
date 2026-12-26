@@ -56,7 +56,7 @@ beforeEach(() => {
   localStorage.clear();
   m.toggle.mockReturnValue({ ok: true });
   m.user = { id: 'u1' };
-  m.ai.mockResolvedValue({ content: [{ text: 'uvid' }], usage: {} });
+  m.ai.mockResolvedValue({ content: [{ type: 'text', text: 'uvid' }], usage: {} });
   vi.stubGlobal('scrollTo', () => {});
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

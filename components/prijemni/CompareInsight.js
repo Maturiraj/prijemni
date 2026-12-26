@@ -101,7 +101,7 @@ export default function CompareInsight({ open, studiji, userScores, scoresLoaded
       .then(r => r.json())
       .then(d => {
         if (d.insight) setInsight(d.insight)
-        else setError('AI uvid trenutno nije dostupan.')
+        else setError(d.code === 'AI_BUDGET_EXCEEDED' ? d.error : 'AI uvid trenutno nije dostupan.')
       })
       .catch(() => setError('Greška pri dohvatu AI uvida.'))
       .finally(() => setLoading(false))

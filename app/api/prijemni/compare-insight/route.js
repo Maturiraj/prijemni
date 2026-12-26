@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 import { requirePro } from '@/lib/billing/requirePro'
 import { createClient } from '@/lib/supabase/server'
 import { reserveUsage, completeUsage, markUsageUncertain, releaseUsage } from '@/lib/ai-usage/ledger'
+import { AI_LIMIT_MESSAGE } from '@/lib/ai-usage/messages'
+import { HAIKU } from '@/lib/ai-usage/models'
 import { isAiEndpointsEnabled } from '@/lib/config/featureFlags'
 
 // POST /api/prijemni/compare-insight
@@ -16,6 +18,9 @@ import { isAiEndpointsEnabled } from '@/lib/config/featureFlags'
 //   }
 //
 // Response: { insight: string }
+
+// Razmišljanje se broji u izlaz, pa granica mora biti veća od samog odgovora.
+const MAX_TOKENS = 1500
 
 let anthropic
 
@@ -97,27 +102,30 @@ export async function POST(req) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const model = 'claude-haiku-4-5'
+  const model = HAIKU
   let requestId
   try {
     ({ requestId } = await reserveUsage({ userId: user.id, feature: 'compare-insight', tier: 'pro', model,
-      estimatedInputTokens: new TextEncoder().encode(SYSTEM_PROMPT + userMessage).length + 2048, maxOutputTokens: 220 }))
+      estimatedInputTokens: new TextEncoder().encode(SYSTEM_PROMPT + userMessage).length + 2048, maxOutputTokens: MAX_TOKENS }))
     const msg = await getAnthropic().messages.create({
-    model,
-    max_tokens: 220,
-    system:     SYSTEM_PROMPT,
-    messages:   [{ role: 'user', content: userMessage }],
+      model,
+      max_tokens: MAX_TOKENS,
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low' },
+      system: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: userMessage }],
     })
     await completeUsage({ requestId, model, usage: msg.usage })
 
-    const insight = msg.content?.[0]?.text?.trim() ?? ''
-    if (!insight) return NextResponse.json({ error: 'AI nije vratio odgovor.' }, { status: 502 })
+    // Odgovor može početi razmišljanjem, pa se čitaju samo tekstualni dijelovi.
+    const insight = (msg.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim()
+    if (!insight || msg.stop_reason === 'refusal' || msg.stop_reason === 'max_tokens') return NextResponse.json({ error: 'AI nije vratio odgovor.' }, { status: 502 })
 
     return NextResponse.json({ insight })
   } catch (error) {
     if (requestId && [400, 401, 403, 429].includes(error?.status)) await releaseUsage({ requestId }).catch(() => {})
     else if (requestId) await markUsageUncertain({ requestId }).catch(() => {})
-    if (error?.code === 'AI_BUDGET_EXCEEDED') return NextResponse.json({ error: 'AI budget exceeded', code: error.code }, { status: 429 })
+    if (error?.code === 'AI_BUDGET_EXCEEDED') return NextResponse.json({ error: AI_LIMIT_MESSAGE, code: error.code }, { status: 429 })
     return NextResponse.json({ error: 'AI ili evidencija potrošnje nije dostupna.' }, { status: 503 })
   }
 }
