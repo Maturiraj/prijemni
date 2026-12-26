@@ -42,7 +42,7 @@ function UrgencyDot({ studij }) {
   return null
 }
 
-export default function PrijemniStudijiView({ fakultet, onBack, onSelect, track, allFakulteti }) {
+export default function PrijemniStudijiView({ fakultet, onBack, onSelect, track, allFakulteti, isPro = false, proStatus }) {
   const compare = useCompare()
   const [compareOpen, setCompareOpen] = useState(false)
   const [maxToast, setMaxToast] = useState(false)
@@ -142,7 +142,7 @@ export default function PrijemniStudijiView({ fakultet, onBack, onSelect, track,
                 <div className="pr-studij-right">
                   <CompareToggle
                     studijId={s.id}
-                    isPro={false}
+                    isPro={isPro} proStatus={proStatus}
                     onMaxReached={() => setMaxToast(true)}
                     size={30}
                   />
@@ -172,7 +172,7 @@ export default function PrijemniStudijiView({ fakultet, onBack, onSelect, track,
       <CompareDock
         fakulteti={allFakulteti ?? [fakultet]}
         onOpenCompare={() => setCompareOpen(true)}
-        isPro={false}
+        isPro={isPro} proStatus={proStatus}
         track={track}
       />
       <CompareView
@@ -182,11 +182,13 @@ export default function PrijemniStudijiView({ fakultet, onBack, onSelect, track,
         onRemove={compare.remove}
         onShare={handleShare}
         track={track}
+        isPro={isPro} proStatus={proStatus}
+        onLoadSet={compare.loadSet}
       />
       <MaxReachedToast
         show={maxToast}
         onClose={() => setMaxToast(false)}
-        isPro={false}
+        isPro={isPro} proStatus={proStatus}
       />
     </div>
   )

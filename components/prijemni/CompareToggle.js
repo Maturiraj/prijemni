@@ -1,12 +1,18 @@
 'use client'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import { useCompare } from '@/lib/prijemni/compareStore'
 
-export default function CompareToggle({ studijId, isPro = false, onMaxReached, size = 28, stopPropagation = true }) {
+export default function CompareToggle({ studijId, isPro = false, proStatus, onMaxReached, size = 28, stopPropagation = true }) {
   const { has, toggle } = useCompare()
   const active = has(studijId)
 
   const handleClick = (e) => {
     if (stopPropagation) { e.preventDefault(); e.stopPropagation() }
+    // Bez plana nema usporedbe; već odabrani studij i dalje se može ukloniti.
+    if (!active && !imaPlan(proStatus)) {
+      if (proStatus !== 'loading') onMaxReached?.()
+      return
+    }
     const result = toggle(studijId, isPro)
     if (!result.ok && result.reason === 'max_reached') {
       onMaxReached?.()
@@ -17,7 +23,7 @@ export default function CompareToggle({ studijId, isPro = false, onMaxReached, s
     <button
       onClick={handleClick}
       aria-label={active ? 'Ukloni iz usporedbe' : 'Dodaj u usporedbu'}
-      title={active ? 'Ukloni iz usporedbe' : 'Dodaj u usporedbu (max 4)'}
+      title={active ? 'Ukloni iz usporedbe' : `Dodaj u usporedbu (max ${isPro ? 4 : 2})`}
       style={{
         width: size, height: size, borderRadius: size / 3.5,
         display: 'flex', alignItems: 'center', justifyContent: 'center',

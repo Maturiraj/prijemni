@@ -10,13 +10,13 @@ export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
 const FAKULTETI = [
-  { sym: '🩺', name: 'Medicinski fakultet ZG',   tip: 'Klasični prijemni',            prag: '654', color: '#f87171' },
-  { sym: '🏛', name: 'Arhitektonski fakultet',    tip: 'Provjera prostornog mišljenja', prag: '643', color: '#fb923c' },
-  { sym: '🦷', name: 'Stomatološki fakultet',     tip: 'Test psihomotorike',            prag: '714', color: '#2dd4bf' },
-  { sym: '🏃', name: 'Kineziološki fakultet',     tip: 'Motorički test',                prag: '468', color: '#3ecf6e' },
-  { sym: '🎭', name: 'Akademija dramske umj.',    tip: 'Audicija i razgovor',           prag: '704', color: '#e879f9' },
-  { sym: '🐾', name: 'Veterinarski fakultet',     tip: 'Bodovanje mature',              prag: '504', color: '#f59e0b' },
-  { sym: '🏥', name: 'Medicinski fakultet Ri',    tip: 'Matura + eliminirajući test',   prag: '622', color: '#fda4af' },
+  { sym: '🩺', name: 'Medicinski fakultet ZG',   tip: 'Klasični prijemni', color: '#f87171' },
+  { sym: '🏛', name: 'Arhitektonski fakultet',    tip: 'Provjera prostornog mišljenja', color: '#fb923c' },
+  { sym: '🦷', name: 'Stomatološki fakultet',     tip: 'Test psihomotorike', color: '#2dd4bf' },
+  { sym: '🏃', name: 'Kineziološki fakultet',     tip: 'Motorički test', color: '#3ecf6e' },
+  { sym: '🎭', name: 'Akademija dramske umj.',    tip: 'Audicija i razgovor', color: '#e879f9' },
+  { sym: '🐾', name: 'Veterinarski fakultet',     tip: 'Bodovanje mature', color: '#f59e0b' },
+  { sym: '🏥', name: 'Medicinski fakultet Ri',    tip: 'Matura + eliminirajući test', color: '#fda4af' },
 ]
 
 export default async function Image() {
@@ -110,7 +110,7 @@ export default async function Image() {
             fontSize: 17, color: '#6a82a8', lineHeight: 1.6,
             maxWidth: 440, marginBottom: 32,
           }}>
-            Gradivo, bodovni pragovi, datumi prijava i kalkulator bodova — sve na jednom mjestu.
+            Gradivo, datumi prijava i kalkulator bodova — sve na jednom mjestu.
           </div>
 
           {/* Pills */}
@@ -152,9 +152,6 @@ export default async function Image() {
                 }}>{f.name}</span>
                 <span style={{ fontSize: 10, color: '#4a6080', marginTop: 1 }}>{f.tip}</span>
               </div>
-              <span style={{ fontSize: 13, fontWeight: 700, color: f.color, flexShrink: 0 }}>
-                {f.prag}
-              </span>
             </div>
           ))}
         </div>

@@ -3,9 +3,11 @@ import { useEffect } from 'react'
 import { useCopy } from '@/lib/content/useCopy'
 
 export default function PaywallOverlay({ status, onView }) {
-  useEffect(() => { onView?.() }, [])
+  const ucitavanje = status === 'loading'
+  useEffect(() => { if (!ucitavanje) onView?.() }, [ucitavanje])
   const isGuest = status === 'no-session'
   const { c } = useCopy()
+  if (ucitavanje) return <p role="status" style={{fontSize:13,color:'var(--muted)'}}>Učitavam tvoj plan…</p>
 
   return (
     <div style={{position:'relative',minHeight:320}}>
@@ -32,17 +34,19 @@ export default function PaywallOverlay({ status, onView }) {
         <div style={{maxWidth:340,width:'100%',textAlign:'center',background:'linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02))',border:'1px solid rgba(75,123,255,.25)',borderRadius:20,padding:'32px 28px',boxShadow:'0 24px 80px rgba(0,0,0,.5)',margin:'0 16px'}}>
           <div style={{fontSize:36,marginBottom:12}}>{isGuest ? '\uD83D\uDD12' : '\u2B50'}</div>
           <div style={{fontFamily:'var(--fh)',fontSize:20,fontWeight:700,marginBottom:8,letterSpacing:'-.02em'}}>
-            {c(isGuest ? 'paywall.guest_title' : 'paywall.no_pro_title')}
+            {isGuest ? c('paywall.guest_title') : 'Otključaj sve studije'}
           </div>
           <div style={{fontSize:13,color:'var(--muted)',lineHeight:1.65,marginBottom:20}}>
-            {c(isGuest ? 'paywall.guest_sub' : 'paywall.no_pro_sub')}
+            {isGuest
+              ? 'S besplatnim računom možeš izračunati bodove za jedan studij. Svi studiji, gradivo i usporedba dostupni su uz Standard ili Pro.'
+              : 'Izračun za sve studije, gradivo i usporedba dostupni su uz Standard ili Pro.'}
           </div>
           <div style={{display:'flex',flexDirection:'column',gap:8}}>
             <button onClick={() => window.location.href='/pro'}
               style={{padding:'12px 20px',borderRadius:11,fontSize:14,fontWeight:700,cursor:'pointer',fontFamily:'var(--fb)',background:'linear-gradient(135deg,var(--blue),var(--violet))',color:'#fff',border:'none',boxShadow:'0 0 0 1px rgba(75,123,255,.28), 0 8px 32px rgba(75,123,255,.3)',transition:'transform .15s, box-shadow .15s'}}
               onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 0 0 1px rgba(75,123,255,.45), 0 22px 64px rgba(75,123,255,.45)'}}
               onMouseLeave={e=>{e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='0 0 0 1px rgba(75,123,255,.28), 0 8px 32px rgba(75,123,255,.3)'}}>
-              {c(isGuest ? 'paywall.guest_cta' : 'paywall.no_pro_cta')}
+              Pogledaj planove →
             </button>
             {isGuest && (
               <button onClick={() => window.location.href='/prijava?redirect=/prijemni'}

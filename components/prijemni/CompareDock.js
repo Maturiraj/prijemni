@@ -1,8 +1,9 @@
 'use client'
 import { useMemo, useState } from 'react'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import { useCompare } from '@/lib/prijemni/compareStore'
 
-export default function CompareDock({ fakulteti, onOpenCompare, isPro = false, track }) {
+export default function CompareDock({ fakulteti, onOpenCompare, isPro = false, proStatus, track }) {
   const { ids, count, remove, clear, MAX_FREE, MAX_PRO } = useCompare()
   const [dismissed, setDismissed] = useState(false)
 
@@ -19,7 +20,7 @@ export default function CompareDock({ fakulteti, onOpenCompare, isPro = false, t
 
   const selected = ids.map(id => studijiMap.get(id)).filter(Boolean)
 
-  if (count === 0 || dismissed) return null
+  if (count === 0 || dismissed || !imaPlan(proStatus)) return null
 
   const max = isPro ? MAX_PRO : MAX_FREE
   const canCompare = count >= 2
