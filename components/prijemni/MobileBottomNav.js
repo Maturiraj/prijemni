@@ -95,7 +95,7 @@ export default function MobileBottomNav({
       <nav className={`mbn-root${visible ? '' : ' hidden'}`} style={{'--fak-color': fakColor}}>
         <div className="mbn-row">
           {TABS.map(t => {
-            const locked = proStatus !== 'allowed' && (t.id === 'info' || t.id === 'kalkulator')
+            const locked = proStatus !== 'allowed' && (t.id === 'info' || (t.id === 'kalkulator' && proStatus !== 'no-pro'))
             const isActive = activeId === t.id
             return (
               <button key={t.id}
