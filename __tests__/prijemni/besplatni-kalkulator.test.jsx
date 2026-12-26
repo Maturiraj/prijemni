@@ -8,7 +8,7 @@ import { KLJUC_U_KALKULATORU } from '@/lib/prijemni/kljucevi';
 import BesplatniKalkulator from '@/components/prijemni/BesplatniKalkulator.jsx';
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } }) }));
-vi.mock('@/lib/billing/subscriptions', () => ({ getUserTier: async () => 'free' }));
+vi.mock('@/lib/billing/subscriptions', () => ({ loadUserTier: async () => 'free' }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc: async (_, a) => ({ data: a.p_studij_key, error: null }) }) }));
 afterEach(cleanup);
 const prikazi = (props) => render(<BesplatniKalkulator studij={{ id: 'mef_zg__medicina', naziv: 'Medicina', fak_short: 'MEF', kalk: {} }} proStatus="no-pro" odabrani={null} paywall={<i>plan</i>} {...props}><b>izračun</b></BesplatniKalkulator>);

@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ user: null, prijava: null, tier: 'free', izbor: nu
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: () => {} }) }));
 vi.mock('@supabase/ssr', () => ({ createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: m.user } }) } }) }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: m.user }, error: m.prijava }) } }) }));
-vi.mock('@/lib/billing/subscriptions', () => ({ getUserTier: async () => m.tier }));
+vi.mock('@/lib/billing/subscriptions', () => ({ loadUserTier: async () => { if (m.tier instanceof Error) throw m.tier; return m.tier; } }));
 vi.mock('@/lib/analytics/paywallEvents', () => ({ trackPaywallEventServer: async () => {}, PAYWALL_EVENTS: {} }));
 const studij = (id, visak) => ({ id, fakultet_id: id.split('__')[0], fak_short: 'F', naziv: id, predmeti: ['Biologija'], gradivo: ['Genetika'], opis: 'Opis upisa', prag_2025: 111, prag_2024: 222, prag_2023: 333, kalk: null, prijava_od: null, prijava_do: null, ispit: null, prijava_do_iso: null, ispit_iso: null, ...visak });
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (tablica) => {
@@ -17,6 +17,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (tabl
   return lanac;
 } }) }));
 
+const { TierUnavailableError } = await import('@/lib/billing/tierUnavailable');
 const { GET } = await import('@/app/api/prijemni/studiji/route.js');
 const { GET: povijest } = await import('@/app/api/prijemni/pragovi/route.js');
 const ucitaj = async () => { const r = await GET(); return { status: r.status, tekst: await r.clone().text(), ...await r.json() }; };
@@ -59,6 +60,13 @@ it('kvar baze ili prijave nije prazan popis ni gost', async () => {
     Object.assign(m, { greska: {}, prijava: null }, g);
     expect((await ucitaj()).status).toBe(503);
   }
+});
+
+it('nepoznat plan nije besplatan, a potvrđeni Standard vrijedi', async () => {
+  m.tier = new TierUnavailableError('test', 'free');
+  expect((await ucitaj()).status).toBe(503);
+  m.tier = new TierUnavailableError('test', 'starter');
+  expect(await ucitaj()).toMatchObject({ status: 200, pristup: 'standard' });
 });
 
 it('povijest odbija neispravan studij', async () => {
