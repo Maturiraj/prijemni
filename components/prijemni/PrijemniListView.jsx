@@ -71,12 +71,15 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
   )
   const { hasFiltering } = personalizedView
 
+  // Bez plana nema filtra ni poretka po pragu, ni kad stignu iz poveznice.
+  const vazeciFilter = useMemo(() => (plan ? filter
+    : { ...filter, prag_band: 'all', sort: filter.sort.startsWith('prag') ? 'popular' : filter.sort }), [filter, plan])
+
   // Primijeni search/filter na personalized pool
   const filtered = useMemo(() => {
     const pool = personalizedView.hasFiltering ? personalizedView.matched : fakulteti
-    // Bez plana nema filtra ni poretka po pragu, ni kad stignu iz poveznice.
-    return applyFilters(pool, plan ? filter : { ...filter, prag_band: 'all', sort: filter.sort.startsWith('prag') ? 'popular' : filter.sort })
-  }, [personalizedView, fakulteti, filter, plan])
+    return applyFilters(pool, vazeciFilter)
+  }, [personalizedView, fakulteti, vazeciFilter])
 
   // Filter fakulteta na temelju match statusa njegovih studija
   const filteredFakulteti = useMemo(() => {
@@ -328,7 +331,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
         {/* Search + filter bar */}
         <SearchFilterBar
           plan={plan}
-          filter={filter}
+          filter={vazeciFilter}
           setFilter={setFilter}
           defaultFilter={DEFAULT_FILTER}
           totalStudiji={filtered.studiji.length}

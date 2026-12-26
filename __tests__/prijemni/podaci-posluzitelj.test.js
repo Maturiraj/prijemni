@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ user: null, prijava: null, tier: 'free', izbor: null, greska: {} }));
@@ -55,7 +55,7 @@ it('bez plana dobiva prag samo za studij zapisan uz račun', async () => {
 });
 
 it('kvar baze ili prijave nije prazan popis ni gost', async () => {
-  for (const g of [{ greska: { studiji_view: { message: 'x' } } }, { greska: { free_study_choice: { message: 'x' } } }, { prijava: { name: 'AuthRetryableFetchError', status: 0 } }]) {
+  for (const g of [{ greska: { studiji_view: { message: 'x' } } }, { greska: { free_study_choice: { message: 'x' } } }, { prijava: { name: 'AuthRetryableFetchError', status: 0 } }, { prijava: { name: 'AuthApiError', status: 429 } }]) {
     Object.assign(m, { greska: {}, prijava: null }, g);
     expect((await ucitaj()).status).toBe(503);
   }
@@ -69,4 +69,10 @@ it('povijest odbija neispravan studij', async () => {
 it('službeni podaci ostaju na poslužitelju', () => {
   for (const f of ['lib/prijemni/sluzbeno.js', 'lib/prijemni/api.server.js']) expect(readFileSync(f, 'utf8')).toMatch(/^import 'server-only'/);
   expect(readFileSync('lib/prijemni/api.js', 'utf8')).not.toMatch(/supabase|sluzbeno/i);
+  expect(readFileSync('lib/data/fakulteti.js', 'utf8')).not.toMatch(/opis:|gradivo:|prag:/);
+  for (const mapa of ['components/prijemni', 'app/prijemni', 'lib/prijemni']) {
+    for (const f of readdirSync(mapa, { recursive: true }).filter((x) => /\.[jt]sx?$/.test(x) && !/^(sluzbeno|api\.server)\./.test(x))) {
+      expect(readFileSync(`${mapa}/${f}`, 'utf8'), f).not.toMatch(/kalkulatorData|pragovi2025|prijemni\/sluzbeno|studiji_view|rest\/v1/);
+    }
+  }
 });

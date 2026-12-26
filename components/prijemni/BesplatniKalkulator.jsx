@@ -25,6 +25,7 @@ export default function BesplatniKalkulator({ studij, proStatus, odabrani, onOda
     )
   }
   if (!kljuc) return paywall
+  if (!onOdaberi) return <p style={{fontSize:13,color:'var(--muted)'}}>Izračun će biti dostupan kad potvrdimo tvoj plan.</p>
 
   const potvrdi = async () => {
     setSalje(true)

@@ -21,7 +21,7 @@ vi.mock('@/lib/prijemni/api', () => ({
     if (m.odabrani === 'Medicina_Zagreb') Object.assign(prvi, { prag_2025: 654.3, prag_zakljucan: false });
     return { pristup, odabrani: ima ? null : m.odabrani, azurirano: null, fakulteti: [{ id: 'f', color: '#fff', studiji: [prvi] }, { id: 'g', color: '#fff', studiji: [studij('b', ima), studij('c', ima)] }] };
   }),
-  odaberiBesplatniStudij: vi.fn(async (kljuc) => { m.odabrani ??= kljuc; }),
+  odaberiBesplatniStudij: vi.fn(async (kljuc) => { m.odabrani ??= kljuc; return { svi: false, odabrani: m.odabrani, pragovi: { [m.odabrani]: 654.3 } }; }),
   getPragoviHistory: async () => [],
 }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }) }, from: () => ({ insert: async () => ({}) }) }) }));
@@ -147,6 +147,19 @@ it('besplatni studij traži potvrdu, a zatim otvara izračun i prag', async () =
   expect(await screen.findByText('izračun')).toBeTruthy();
   expect(odaberiBesplatniStudij).toHaveBeenCalledExactlyOnceWith('Medicina_Zagreb');
   expect(screen.getByText('654.3')).toBeTruthy();
+});
+
+it('kad poslužitelj ne potvrdi plan, trajni izbor se ne nudi', async () => {
+  m.auth = { user: { id: 'u1' }, isPro: false, isPaid: true, loading: false, planResolved: true };
+  getPrijemni.mockImplementationOnce(async () => {
+    m.auth.isPaid = false;
+    try { return await getPrijemni(); } finally { m.auth.isPaid = true; }
+  });
+  render(<Prijemni />);
+  expect((await screen.findByRole('alert')).textContent).toContain('ne možemo potvrditi');
+  fireEvent.click(screen.getByText('popis pro=false'));
+  fireEvent.click(await screen.findByText('Kalkulator bodova'));
+  expect(screen.queryByRole('button', { name: /Izračunaj besplatno/ })).toBeNull();
 });
 
 it('ne traži podatke dok se plan učitava, a odjavom skriva podatke prethodnog računa', async () => {

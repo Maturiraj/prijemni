@@ -15,7 +15,7 @@ vi.mock('@/components/prijemni/ListViewBottomNav', async () => import('@/compone
 vi.mock('@/components/prijemni/OnboardingWizard', nista);
 vi.mock('@/components/prijemni/PersonalizationBadge', nista);
 vi.mock('@/components/prijemni/PushOptInCard', nista);
-vi.mock('@/components/prijemni/SearchFilterBar', nista);
+vi.mock('@/components/prijemni/SearchFilterBar', () => ({ default: ({ filter, setFilter }) => <button onClick={() => setFilter({ ...filter, prag_band: 'tezak', sort: 'prag_desc' })}>{`${filter.prag_band} ${filter.sort}`}</button> }));
 vi.mock('@/components/prijemni/ScoreMatcherModal', nista);
 vi.mock('@/components/prijemni/CompareDock', nista);
 vi.mock('@/components/prijemni/CompareView', nista);
@@ -69,4 +69,11 @@ it('bez plana ne dodaje u usporedbu', () => {
   fireEvent.click(screen.getByTitle('Dodaj sva 3 studija u usporedbu'));
   expect(usporedba.ids).toEqual([]);
   expect(screen.getByText('granica')).toBeTruthy();
+});
+
+it.each([['no-pro', 'all popular', 1], ['standard', 'tezak prag_desc', 0]])('%s: filtar po pragu', (status, ocekivano, fakulteta) => {
+  const { container } = prikazi(status);
+  fireEvent.click(screen.getByRole('button', { name: 'all popular' }));
+  expect(screen.getByRole('button', { name: ocekivano })).toBeTruthy();
+  expect(container.querySelectorAll('.pr-fcard')).toHaveLength(fakulteta);
 });
