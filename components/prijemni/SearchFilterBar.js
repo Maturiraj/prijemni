@@ -60,7 +60,7 @@ const CITY_OPTIONS_FLAT = [
   { value: 'Osijek',  label: 'Osijek' },
 ]
 
-export default function SearchFilterBar({ filter, setFilter, totalStudiji, defaultFilter, track, isPro = false, forceOpen = false, onForceOpenHandled }) {
+export default function SearchFilterBar({ filter, setFilter, totalStudiji, defaultFilter, track, plan = true, isPro = false, forceOpen = false, onForceOpenHandled }) {
   const [open, setOpen] = useState(forceOpen)
   const [previousForceOpen, setPreviousForceOpen] = useState(forceOpen)
   if (previousForceOpen !== forceOpen) {
@@ -282,7 +282,7 @@ export default function SearchFilterBar({ filter, setFilter, totalStudiji, defau
         {!filter.query && activeCount === 0 && (
           <div style={{display:'flex',alignItems:'center',gap:6,marginTop:8,flexWrap:'wrap'}}>
             <span style={{fontSize:10,fontWeight:700,color:'var(--muted)',letterSpacing:'.06em',textTransform:'uppercase',whiteSpace:'nowrap'}}>🔥 Često:</span>
-            {TRENDING_CHIPS.map(chip => (
+            {TRENDING_CHIPS.filter(c => plan || !c.filter?.prag_band).map(chip => (
               <button key={chip.label}
                 onClick={() => {
                   if (chip.query) setFilter(f => ({ ...f, query: chip.query }))
@@ -308,16 +308,16 @@ export default function SearchFilterBar({ filter, setFilter, totalStudiji, defau
               <div className="sfb-field">
                 <label>Sortiraj</label>
                 <select className="sfb-select" value={filter.sort} onChange={e => setFilter({ ...filter, sort: e.target.value })}>
-                  {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  {SORT_OPTIONS.filter(o => plan || !o.value.startsWith('prag')).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
 
-              <div className="sfb-field">
+              {plan && <div className="sfb-field">
                 <label>Bodovni prag</label>
                 <select className="sfb-select" value={filter.prag_band} onChange={e => setFilter({ ...filter, prag_band: e.target.value })}>
                   {PRAG_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
-              </div>
+              </div>}
 
               <div className="sfb-field">
                 <label>Mjesec ispita</label>

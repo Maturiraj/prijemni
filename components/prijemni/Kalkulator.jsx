@@ -189,9 +189,9 @@ export default function Kalkulator({ studij, fakColor, onResult }) {
                 style={inp}/>
               {matura[p.id] && (
                 <div style={{fontSize:11,color:'var(--muted)',marginTop:4}}>
-                  → {Math.round(p.razina === 'B'
+                  → {hrBroj(naDesetinku(p.razina === 'B'
                     ? (parseFloat(matura[p.id]) / 160) * p.max
-                    : (parseFloat(matura[p.id]) / 100) * p.max)} bod.
+                    : (parseFloat(matura[p.id]) / 100) * p.max))} bod.
                 </div>
               )}
             </div>

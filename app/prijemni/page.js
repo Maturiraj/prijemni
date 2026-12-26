@@ -2,7 +2,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { usePageTracking } from '@/lib/hooks/usePageTracking'
 import { useCompareDeepLink } from '@/lib/prijemni/useCompareDeepLink'
-import { getAllFakulteti } from '@/lib/prijemni/api'
+import { getPrijemni, odaberiBesplatniStudij } from '@/lib/prijemni/api'
+import { kljucKalkulatora } from '@/lib/prijemni/kljucevi'
 import PrijemniListView from '@/components/prijemni/PrijemniListView'
 import PrijemniStudijiView from '@/components/prijemni/PrijemniStudijiView'
 import PrijemniDetailView from '@/components/prijemni/PrijemniDetailView'
@@ -18,8 +19,6 @@ import PrijemniListSkeleton from '@/components/prijemni/skeletons/PrijemniListSk
 import PrijemniStudijiSkeleton from '@/components/prijemni/skeletons/PrijemniStudijiSkeleton'
 import PrijemniDetailSkeleton from '@/components/prijemni/skeletons/PrijemniDetailSkeleton'
 import SkeletonNav from '@/components/ui/SkeletonNav'
-import { isDevBypass as matchesDevBypass } from '@/lib/auth/devBypass'
-import { pristupPrijemnima } from '@/lib/prijemni/pristup'
 
 /* ───────────────────────── ANALYTICS ───────────────────────── */
 const SESSION_ID = typeof crypto !== 'undefined'
@@ -65,13 +64,18 @@ function LoadingScreen() {
 /* ───────────────────────── MAIN PAGE ───────────────────────── */
 export default function Prijemni() {
   usePageTracking('prijemni')
-  const { user, isPro, isPaid, loading: authLoading, planResolved } = useAuth()
-  const proStatus = pristupPrijemnima({ user, isPro, isPaid, loading: authLoading, planResolved, devBypass: matchesDevBypass(user?.email) })
+  const { user, isPaid, isPro, loading: authLoading, planResolved = true, planError = false } = useAuth()
   const { track } = useAnalytics()
 
   // Data
-  const [fakulteti, setFakulteti] = useState(null)
-  const [loadError, setLoadError] = useState(null)
+  const [podaci, setPodaci] = useState(null)
+  // Promjena računa ili plana odmah skriva podatke prethodnog.
+  const za = authLoading || (user && !planResolved) ? null : `${user?.id ?? 'gost'}:${isPaid}:${isPro}`
+  const [greska, setGreska] = useState(null)
+  const loadError = greska?.za === za ? greska.poruka : null
+  const vrijedi = za !== null && podaci?.za === za
+  const fakulteti = vrijedi ? podaci.fakulteti : null
+  const proStatus = vrijedi ? podaci.pristup : 'loading'
 
   // Min skeleton duration — prevents flash-of-skeleton for fast connections
   const [showSkeleton, setShowSkeleton] = useState(true)
@@ -82,28 +86,49 @@ export default function Prijemni() {
   }, [])
 
   // Navigation: null (list) → { fakultet } → { fakultet, studij }
-  const [selFak, setSelFak] = useState(null)
-  const [selStudij, setSelStudij] = useState(null)
+  const [odabraniFak, setSelFak] = useState(null)
+  const [odabraniStudij, setSelStudij] = useState(null)
+  const selFak = (odabraniFak && fakulteti?.find(f => f.id === odabraniFak.id)) ?? null
+  const selStudij = (odabraniStudij && selFak?.studiji.find(s => s.id === odabraniStudij.id)) ?? null
   const [tab, setTab] = useState('datumi')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [navLoading, setNavLoading] = useState(null) // null | 'studiji' | 'detail'
 
   useEffect(() => {
+    if (za === null) return
     let cancelled = false
     ;(async () => {
       try {
         const data = await Promise.race([
-          getAllFakulteti(),
+          getPrijemni(),
           new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout: učitavanje trajalo predugo (10s)')), 10000))
         ])
-        if (!cancelled) setFakulteti(data)
+        if (!cancelled) { setPodaci({ ...data, za }); setGreska(null) }
       } catch (err) {
-        console.error('[prijemni] getAllFakulteti error:', err)
-        if (!cancelled) setLoadError(err.message || 'Nepoznata greška')
+        console.error('[prijemni] učitavanje nije uspjelo:', err)
+        if (!cancelled) setGreska({ za, poruka: err.message || 'Nepoznata greška' })
       }
     })()
     return () => { cancelled = true }
-  }, [])
+  }, [za])
+
+  // Poslužitelj vraća trajni izbor i njegov prag. Ako je izbor već postojao, vrijedi taj.
+  const odaberiBesplatno = async (kljuc) => {
+    const { svi, odabrani, pragovi } = await odaberiBesplatniStudij(kljuc)
+    if (svi) { // plan je u međuvremenu aktiviran, pa izbor nije ni potrošen
+      const data = await getPrijemni()
+      setPodaci((prije) => (prije?.za === za ? { ...data, za } : prije))
+      return
+    }
+    setPodaci((prije) => (prije?.za !== za ? prije : {
+      ...prije,
+      odabrani,
+      fakulteti: prije.fakulteti.map(f => ({ ...f, studiji: f.studiji.map(s => (odabrani && kljucKalkulatora(s.id) === odabrani
+        ? { ...s, prag_2025: pragovi?.[odabrani] ?? null, prag_zakljucan: false } : s)) })),
+    }))
+  }
+  // Račun vidi plan, a poslužitelj ne: nesklad ne smije potrošiti trajni besplatni izbor.
+  const planNepotvrden = proStatus === 'no-pro' && (isPaid || isPro || planError)
 
   const handleSelectFakultet = async (fak) => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -243,6 +268,12 @@ export default function Prijemni() {
 
   return (
     <>
+      {planNepotvrden && (
+        <div role="alert" style={{position:'relative',zIndex:120,margin:'70px auto 0',maxWidth:840,padding:'14px 18px',borderRadius:12,background:'var(--s1)',border:'1px solid rgba(251,146,60,.4)',fontSize:13,lineHeight:1.6}}>
+          Tvoj plan trenutačno ne možemo potvrditi, pa vidiš samo osnovne podatke.{' '}
+          <button onClick={() => window.location.reload()} style={{background:'none',border:'none',padding:'8px 4px',color:'var(--blue)',fontWeight:700,cursor:'pointer',fontFamily:'var(--fb)'}}>Pokušaj ponovno</button>
+        </div>
+      )}
       {fakulteti && (
         <UrgencyBanner
           fakulteti={fakulteti}
@@ -252,6 +283,7 @@ export default function Prijemni() {
       )}
       {!selFak && (
         <PrijemniListView
+          azurirano={podaci?.azurirano ?? null}
           fakulteti={fakulteti}
           onSelect={handleSelectFakultet}
           track={track}
@@ -281,6 +313,8 @@ export default function Prijemni() {
           onBackToStudiji={handleBackToStudiji}
           onBackToList={handleBackToList}
           proStatus={proStatus}
+          odabrani={podaci?.odabrani ?? null}
+          onOdaberi={planNepotvrden ? null : odaberiBesplatno}
           track={track}
           allFakulteti={fakulteti}
           onMaxReached={() => setMaxToast(true)}

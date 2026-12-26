@@ -1,4 +1,5 @@
 ﻿'use client'
+import { bezPraga } from '@/lib/prijemni/pristup'
 import { useState, useMemo } from 'react'
 import { useCurrentTime } from '@/lib/hooks/useCurrentTime'
 import { daysUntil, formatDays, pragZona } from './helpers'
@@ -155,7 +156,7 @@ export default function PrijemniStudijiView({ fakultet, onBack, onSelect, track,
                       <div className="pr-studij-prag-lbl">min. bodovi 2025.</div>
                     </>
                   ) : (
-                    <div style={{fontSize:11,color:"var(--muted)",fontStyle:"italic"}}>nema podatka</div>
+                    <div style={{fontSize:11,color:"var(--muted)",fontStyle:"italic"}}>{bezPraga(s, 'nema podatka')}</div>
                   )}
                 </div>
               </div>

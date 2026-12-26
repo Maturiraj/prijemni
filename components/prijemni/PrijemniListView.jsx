@@ -9,7 +9,7 @@ import { getUserScores, deleteUserScores } from '@/lib/prijemni/scores'
 import { matchAll, hasMinimumScores } from '@/lib/prijemni/matcher'
 import ScoreMatcherModal from './ScoreMatcherModal'
 import MatcherBanner from './MatcherBanner'
-import { imaPlan } from '@/lib/prijemni/pristup'
+import { bezPraga, imaPlan } from '@/lib/prijemni/pristup'
 import { useCompare, MAX_FREE, MAX_PRO } from '@/lib/prijemni/compareStore'
 import { getActiveUrgencies } from '@/lib/prijemni/urgency'
 import PushOptInCard from './PushOptInCard'
@@ -31,30 +31,16 @@ const FILTER_TABS = [
   { key: 'risky', label: 'Riskantno', color: '#f87171' },
 ]
 
-export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false, proStatus }) {
+export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false, proStatus, azurirano = null }) {
   const plan = imaPlan(proStatus)
   const [scores, setScores] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [matchFilter, setMatchFilter] = useState('all')
   const [loadingScores, setLoadingScores] = useState(true)
-  const [lastUpdated, setLastUpdated] = useState(null)
   const { prefs } = useOnboarding()
   const [filter, setFilter] = useState(DEFAULT_FILTER)
   const [editPrefsOpen, setEditPrefsOpen] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
-
-  // Fetch last verified timestamp
-  useEffect(() => {
-    const base = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    fetch(
-      `${base}/rest/v1/pragovi?select=last_verified_at&last_verified_at=not.is.null&order=last_verified_at.desc&limit=1`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` } }
-    )
-      .then(r => r.json())
-      .then(data => { if (Array.isArray(data) && data[0]?.last_verified_at) setLastUpdated(data[0].last_verified_at) })
-      .catch(() => {})
-  }, [])
 
   // Load scores on mount
   useEffect(() => {
@@ -86,11 +72,15 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
   )
   const { hasFiltering } = personalizedView
 
+  // Bez plana nema filtra ni poretka po pragu, ni kad stignu iz poveznice.
+  const vazeciFilter = useMemo(() => (plan ? filter
+    : { ...filter, prag_band: 'all', sort: filter.sort.startsWith('prag') ? 'popular' : filter.sort }), [filter, plan])
+
   // Primijeni search/filter na personalized pool
   const filtered = useMemo(() => {
     const pool = personalizedView.hasFiltering ? personalizedView.matched : fakulteti
-    return applyFilters(pool, filter)
-  }, [personalizedView, fakulteti, filter])
+    return applyFilters(pool, vazeciFilter)
+  }, [personalizedView, fakulteti, vazeciFilter])
 
   // Filter fakulteta na temelju match statusa njegovih studija
   const filteredFakulteti = useMemo(() => {
@@ -246,10 +236,10 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
             </div>
           </div>
 
-          {lastUpdated && (
+          {azurirano && (
             <div style={{marginTop:14,fontSize:11,color:'var(--muted)',display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
               <span style={{width:6,height:6,borderRadius:'50%',background:'#3ecf6e',boxShadow:'0 0 6px #3ecf6e',animation:'pr-pulse 2s ease-in-out infinite',flexShrink:0}}/>
-              Podaci ažurirani: {new Date(lastUpdated).toLocaleDateString('hr-HR', {day:'numeric',month:'long',year:'numeric'})}
+              Podaci ažurirani: {new Date(azurirano).toLocaleDateString('hr-HR', {day:'numeric',month:'long',year:'numeric'})}
               {' • '}
               <a href="https://www.postani-student.hr" target="_blank" rel="noopener noreferrer"
                 style={{color:'var(--muted)',textDecoration:'underline',textUnderlineOffset:2}}>
@@ -341,7 +331,8 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
 
         {/* Search + filter bar */}
         <SearchFilterBar
-          filter={filter}
+          plan={plan}
+          filter={vazeciFilter}
           setFilter={setFilter}
           defaultFilter={DEFAULT_FILTER}
           totalStudiji={filtered.studiji.length}
@@ -456,7 +447,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
                       </div>
                     )
                   ) : (
-                    <div style={{fontSize:12,color:'var(--muted)',fontStyle:'italic'}}>pragovi nisu objavljeni</div>
+                    <div style={{fontSize:12,color:'var(--muted)',fontStyle:'italic'}}>{bezPraga(f.studiji.find(s => s.prag_zakljucan), 'pragovi nisu objavljeni')}</div>
                   )}
                 </div>
 
@@ -538,7 +529,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
                         pragMin === pragMax
                           ? <div className="pr-prag-range" style={{color: pragZona(pragMax)}}>{hrBroj(pragMax)}<span style={{fontSize:11,color:'var(--muted)',fontWeight:500,marginLeft:4}}>/1000</span></div>
                           : <div className="pr-prag-range"><span style={{color:pragZona(pragMin)}}>{hrBroj(pragMin)}</span><span style={{color:'var(--muted)',margin:'0 6px',fontWeight:400}}>&ndash;</span><span style={{color:pragZona(pragMax)}}>{hrBroj(pragMax)}</span></div>
-                      ) : <div style={{fontSize:12,color:'var(--muted)',fontStyle:'italic'}}>pragovi nisu objavljeni</div>}
+                      ) : <div style={{fontSize:12,color:'var(--muted)',fontStyle:'italic'}}>{bezPraga(f.studiji.find(s => s.prag_zakljucan), 'pragovi nisu objavljeni')}</div>}
                     </div>
                     <div className="pr-fcard-bot">
                       {nextDays !== undefined ? <div className="pr-fcard-cd" style={{color:urgent?'#fb923c':'var(--muted)'}}><span>{urgent?'🔥':'📅'}</span><span>Ispit za <strong style={{color:urgent?'#fb923c':'var(--text)'}}>{formatDays(nextDays)}</strong></span></div> : <span/>}
