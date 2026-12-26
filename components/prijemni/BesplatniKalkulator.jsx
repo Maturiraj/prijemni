@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { FORMULE } from '@/app/kalkulator/bodovanje'
 import { imaPlan } from '@/lib/prijemni/pristup'
 import { kljucKalkulatora } from '@/lib/prijemni/kljucevi'
 
@@ -24,7 +25,10 @@ export default function BesplatniKalkulator({ studij, proStatus, odabrani, onOda
       </>
     )
   }
-  if (!kljuc) return paywall
+  // Kalkulator nudi besplatni izbor samo uz potvrđenu formulu.
+  if (!kljuc || !Object.hasOwn(FORMULE, kljuc)) {
+    return <p style={{fontSize:13,lineHeight:1.6,color:'var(--muted)'}}>Za ovaj studij nemamo potvrđen izračun, pa ga ne možeš odabrati kao besplatni. Tvoj izbor nije potrošen.</p>
+  }
   if (!onOdaberi) return <p style={{fontSize:13,color:'var(--muted)'}}>Izračun će biti dostupan kad potvrdimo tvoj plan.</p>
 
   const potvrdi = async () => {
