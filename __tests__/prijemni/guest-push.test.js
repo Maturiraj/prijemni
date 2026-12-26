@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DELETE, PATCH, POST } from '@/app/api/prijemni/guest-push/route.js';
 import { NAJVECI_ZAHTJEV, NAJVISE_STUDIJA, ispravnaAdresa, kljucPosiljatelja } from '@/lib/prijemni/guestPushInput';
 
-const m = vi.hoisted(() => ({ sid: 'gost', cookie: vi.fn(), limit: vi.fn(), upsert: vi.fn(), update: vi.fn(), del: vi.fn(), studiji: ['mef_zg__medicina', 'afz__arhitektura'], postojeca: null, greske: {} }));
+const m = vi.hoisted(() => ({ sid: 'gost', cookie: vi.fn(), limit: vi.fn(), rpc: vi.fn(), update: vi.fn(), del: vi.fn(), studiji: ['mef_zg__medicina', 'afz__arhitektura'], greske: {} }));
 vi.mock('@/lib/prijemni/guestSessionServer', () => ({ getGuestSid: async (o) => { m.cookie(o); return m.sid; } }));
-vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: m.limit }));
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (tablica) => {
+vi.mock('@/lib/rate-limit', () => ({ checkRateLimitByKey: m.limit }));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc: m.rpc, from: (tablica) => {
   if (tablica === 'studiji') return { select: () => ({ in: async (_, ids) => ({ data: m.studiji.filter((s) => ids.includes(s)).map((id) => ({ id })), error: m.greske.studiji ?? null }) }) };
   const uvjeti = {};
-  const lanac = { eq: (k, v) => { uvjeti[k] = v; return lanac; }, then: (r) => r({ error: m.greske.izmjena ?? null }), maybeSingle: async () => ({ data: m.postojeca, error: m.greske.citanje ?? null }) };
-  return { select: () => lanac, upsert: async (r, o) => { m.upsert(r, o); return { error: m.greske.upsert ?? null }; }, update: (r) => { m.update(r, uvjeti); return lanac; }, delete: () => { m.del(uvjeti); return lanac; } };
+  const lanac = { eq: (k, v) => { uvjeti[k] = v; return lanac; }, then: (r) => r({ error: m.greske.izmjena ?? null }) };
+  return { update: (r) => { m.update(r, uvjeti); return lanac; }, delete: () => { m.del(uvjeti); return lanac; } };
 } }) }));
 
 const endpoint = 'https://fcm.googleapis.com/fcm/send/abc:APA91-x_y';
@@ -19,7 +19,7 @@ const auth_key = Buffer.alloc(16, 9).toString('base64url');
 const valjano = { endpoint, p256dh, auth_key, platform: 'desktop', user_agent: 'UA', studij_ids: ['mef_zg__medicina'] };
 const zahtjev = (tijelo, method = 'POST', headers = {}) => new Request('http://localhost/api/prijemni/guest-push', { method, headers, body: typeof tijelo === 'string' ? tijelo : JSON.stringify(tijelo) });
 
-beforeEach(() => { vi.clearAllMocks(); m.sid = 'gost'; m.postojeca = null; m.greske = {}; m.limit.mockResolvedValue({ limited: false, retryAfterSec: 0 }); vi.spyOn(console, 'error').mockImplementation(() => {}); });
+beforeEach(() => { vi.clearAllMocks(); m.sid = 'gost'; m.greske = {}; m.rpc.mockResolvedValue({ data: 'ok', error: null }); m.limit.mockResolvedValue({ limited: false, retryAfterSec: 0 }); vi.spyOn(console, 'error').mockImplementation(() => {}); });
 
 describe('adresa', () => {
   it.each([
@@ -33,7 +33,7 @@ describe('adresa', () => {
     'http://fcm.googleapis.com/fcm/send/a', 'https://example.com/a', 'https://127.0.0.1/a', 'https://localhost/a',
     'https://fcm.googleapis.com.example.com/a', 'https://web.push.apple.com.example.com/a', 'https://updates.push.services.mozilla.com.example.com/a', 'https://a.notify.windows.com.example.com/a', 'https://xfcm.googleapis.com/a', 'https://evilpush.apple.com/a',
     'https://notify.windows.com/a', 'https://fcm.googleapis.com:8443/a', 'https://u:p@fcm.googleapis.com/a',
-    'https://fcm.googleapis.com/', 'https://FCM.googleapis.com/a', ' https://fcm.googleapis.com/a', 'https://fcm.googleapis.com/a#b',
+    'https://fcm.googleapis.com/', 'https://FCM.googleapis.com/a', ' https://fcm.googleapis.com/a', 'https://fcm.googleapis.com/a#b', 'https://fcm.googleapis.com/a#',
     'https://fcm.googleapis.com\\@example.com/a', `https://fcm.googleapis.com/${'a'.repeat(1100)}`, '', null, 5, ['x'], {},
   ])('odbija %s', (a) => expect(ispravnaAdresa(a)).toBe(false));
 });
@@ -42,8 +42,9 @@ describe('POST', () => {
   it('sprema samo poznata polja', async () => {
     const r = await POST(zahtjev({ ...valjano, user_id: 'netko', studij_ids: ['mef_zg__medicina', 'mef_zg__medicina'], platform: 'x', user_agent: 'a'.repeat(900) }));
     expect(r.status).toBe(200);
-    expect(m.upsert).toHaveBeenCalledWith({ session_id: 'gost', endpoint, p256dh, auth_key, platform: null, user_agent: 'a'.repeat(512), studij_ids: ['mef_zg__medicina'], active: true }, { onConflict: 'endpoint' });
-    expect(m.limit).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/), 'guest-push', 3000);
+    expect(m.rpc).toHaveBeenCalledExactlyOnceWith('save_guest_push', { p_session_id: 'gost', p_endpoint: endpoint, p_p256dh: p256dh, p_auth_key: auth_key, p_platform: null, p_user_agent: 'a'.repeat(512), p_studij_ids: ['mef_zg__medicina'] });
+    expect(m.cookie).toHaveBeenCalledWith({ create: true });
+    expect(m.limit).toHaveBeenCalledWith('nepoznato', 'guest-push', 3000);
   });
 
   it.each([
@@ -53,10 +54,9 @@ describe('POST', () => {
     ['ključ drugog oblika', { ...valjano, p256dh: Buffer.concat([Buffer.from([6 + (Buffer.from(p256dh, 'base64url').at(-1) & 1)]), Buffer.from(p256dh, 'base64url').subarray(1)]).toString('base64url') }], ['tajna', { ...valjano, auth_key: 'abc' }],
     ['studiji nisu popis', { ...valjano, studij_ids: 'mef' }], ['studij nije tekst', { ...valjano, studij_ids: [{}] }],
     ['previše studija', { ...valjano, studij_ids: Array.from({ length: NAJVISE_STUDIJA + 1 }, () => 'mef_zg__medicina') }],
-    ['nepostojeći studij', { ...valjano, studij_ids: ['mef_zg__medicina', 'nema'] }],
   ])('odbija: %s', async (_, tijelo) => {
     expect((await POST(zahtjev(tijelo))).status).toBe(400);
-    expect(m.upsert).not.toHaveBeenCalled();
+    expect(m.rpc).not.toHaveBeenCalled();
     expect(m.cookie).not.toHaveBeenCalled();
   });
 
@@ -68,19 +68,13 @@ describe('POST', () => {
     expect(m.limit).not.toHaveBeenCalled();
   });
 
-  it('postojeći zapis mijenja samo tko ima iste ključeve', async () => {
-    m.postojeca = { p256dh, auth_key };
-    expect((await POST(zahtjev(valjano))).status).toBe(200);
-    m.upsert.mockClear();
-    for (const drugi of [{ p256dh, auth_key: 'drugi' }, { p256dh: 'drugi', auth_key }]) {
-      m.postojeca = drugi;
-      expect((await POST(zahtjev(valjano))).status).toBe(400);
-    }
-    expect(m.upsert).not.toHaveBeenCalled();
+  it.each(['refused', 'unknown_studij'])('odgovor baze %s odbija zahtjev', async (data) => {
+    m.rpc.mockResolvedValue({ data, error: null });
+    expect((await POST(zahtjev(valjano))).status).toBe(400);
   });
 
-  it.each(['studiji', 'citanje', 'upsert'])('greška baze (%s) nije uspjeh', async (korak) => {
-    m.greske = { [korak]: { message: 'x' } };
+  it.each([[{ data: null, error: { message: 'x' } }], [{ data: null, error: null }]])('greška baze ili nepoznat odgovor nije uspjeh', async (odgovor) => {
+    m.rpc.mockResolvedValue(odgovor);
     expect((await POST(zahtjev(valjano))).status).toBe(500);
   });
 
@@ -88,7 +82,7 @@ describe('POST', () => {
     m.limit.mockResolvedValue({ limited: true, retryAfterSec: 42 });
     const r = await POST(zahtjev(valjano));
     expect([r.status, r.headers.get('retry-after')]).toEqual([429, '42']);
-    expect(m.upsert).not.toHaveBeenCalled();
+    expect(m.rpc).not.toHaveBeenCalled();
   });
 });
 
@@ -119,10 +113,9 @@ it('odjava radi i uz potrošeno ograničenje', async () => {
   expect((await DELETE(zahtjev({ endpoint }, 'DELETE'))).status).toBe(400);
 });
 
-it('ključ ograničenja je UUID i ovisi o pošiljatelju, a ne o kolačiću', () => {
+it('ključ ograničenja ovisi o pošiljatelju, a ne o kolačiću', () => {
   const k = (ip) => kljucPosiljatelja(new Headers({ 'x-real-ip': ip, cookie: Math.random().toString() }));
-  expect(k('1.2.3.4')).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
-  expect(k('1.2.3.4')).toBe(k('1.2.3.4'));
+  expect(k('1.2.3.4')).toBe('1.2.3.4');
   expect(k('1.2.3.4')).not.toBe(k('1.2.3.5'));
   expect(k('2001:db8:1:2::1')).toBe(k('2001:0db8:1:2:aaaa:bbbb:cccc:dddd'));
   expect(k('2001:db8:1:2::1')).not.toBe(k('2001:db8:1:3::1'));

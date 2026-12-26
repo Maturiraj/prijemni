@@ -82,9 +82,19 @@ export async function subscribeToPush(studijIds: string[] = []): Promise<boolean
 
     if (session?.user) {
       payload.user_id = session.user.id
-      const { error } = await supabase
+      const spremi = () => supabase
         .from('push_subscriptions')
         .upsert(payload, { onConflict: 'endpoint' })
+      let { error } = await spremi()
+      // Isti je preglednik ranije uključio obavijesti kao gost: makni taj zapis pa spremi na račun.
+      if (error?.code === '42501') {
+        await fetch('/api/prijemni/guest-push', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint }),
+        })
+        ;({ error } = await spremi())
+      }
       if (error) { console.error(error); return false }
     } else {
       // Gost: server veže session_id iz httpOnly cookieja (ne anon RLS)
