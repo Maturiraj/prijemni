@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ upsert: vi.fn(), user: { id: 'u1' } }));
-vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({
+const m = vi.hoisted(() => ({ rpc: vi.fn(), brisanje: vi.fn(), user: { id: 'u1' } }));
+vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({
   auth: { getSession: async () => ({ data: { session: m.user ? { user: m.user } : null } }) },
-  from: () => ({ upsert: m.upsert }),
+  rpc: m.rpc,
+  from: () => ({ delete: () => ({ eq: m.brisanje }) }),
 }) }));
 
-const { subscribeToPush } = await import('@/lib/prijemni/push');
+const { subscribeToPush, unsubscribeFromPush, updatePushStudiji } = await import('@/lib/prijemni/push');
 const endpoint = 'https://fcm.googleapis.com/fcm/send/a';
 const fetchMock = vi.fn();
 
@@ -19,30 +20,25 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('PushManager', class {});
   vi.stubGlobal('Notification', { requestPermission: async () => 'granted' });
-  const sub = { endpoint, toJSON: () => ({ endpoint, keys: { p256dh: 'k', auth: 't' } }) };
+  const sub = { endpoint, unsubscribe: async () => true, toJSON: () => ({ endpoint, keys: { p256dh: 'k', auth: 't' } }) };
   const registracija = { pushManager: { getSubscription: async () => sub } };
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: async () => registracija, ready: Promise.resolve(registracija) } });
 });
 afterEach(() => { vi.unstubAllGlobals(); delete navigator.serviceWorker; });
 
-it('prijavljeni korisnik sprema izravno, bez brisanja', async () => {
-  m.upsert.mockResolvedValue({ error: null });
+it('prijavljeni korisnik sprema preko baze, bez vlastitog ID-a u pozivu', async () => {
+  m.rpc.mockResolvedValue({ data: 'ok', error: null });
   expect(await subscribeToPush(['a'])).toBe(true);
+  expect(m.rpc).toHaveBeenCalledExactlyOnceWith('save_my_push', {
+    p_endpoint: endpoint, p_p256dh: 'k', p_auth_key: 't', p_studij_ids: ['a'], p_platform: 'desktop', p_user_agent: navigator.userAgent,
+  });
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('zapis nastao dok je bio gost zamjenjuje zapisom na računu', async () => {
-  m.upsert.mockResolvedValueOnce({ error: { code: '42501' } }).mockResolvedValueOnce({ error: null });
-  expect(await subscribeToPush(['a'])).toBe(true);
-  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/prijemni/guest-push', expect.objectContaining({ method: 'DELETE', body: JSON.stringify({ endpoint }) }));
-  expect(m.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ user_id: 'u1', endpoint }), { onConflict: 'endpoint' });
-});
-
-it('druga greška ne briše zapis gosta, a trajna odbijenica nije uspjeh', async () => {
-  m.upsert.mockResolvedValue({ error: { code: '08006' } });
-  expect(await subscribeToPush()).toBe(false);
-  expect(fetchMock).not.toHaveBeenCalled();
-  m.upsert.mockResolvedValue({ error: { code: '42501' } });
+it.each([
+  { data: 'refused', error: null }, { data: 'unknown_studij', error: null }, { data: null, error: null }, { data: null, error: { code: '23514' } },
+])('odgovor %j nije uspjeh', async (odgovor) => {
+  m.rpc.mockResolvedValue(odgovor);
   expect(await subscribeToPush()).toBe(false);
 });
 
@@ -50,5 +46,18 @@ it('gost sprema preko poslužitelja', async () => {
   m.user = null;
   expect(await subscribeToPush()).toBe(true);
   expect(fetchMock).toHaveBeenCalledWith('/api/prijemni/guest-push', expect.objectContaining({ method: 'POST' }));
-  expect(m.upsert).not.toHaveBeenCalled();
+  expect(m.rpc).not.toHaveBeenCalled();
+});
+
+it('izmjena studija prebacuje uređaj na račun', async () => {
+  m.rpc.mockResolvedValue({ data: 'ok', error: null });
+  await updatePushStudiji(['b']);
+  expect(m.rpc).toHaveBeenCalledExactlyOnceWith('save_my_push', expect.objectContaining({ p_endpoint: endpoint, p_studij_ids: ['b'] }));
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('odjava briše i zapis računa i zapis iz vremena prije prijave', async () => {
+  await unsubscribeFromPush();
+  expect(m.brisanje).toHaveBeenCalledWith('endpoint', endpoint);
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/prijemni/guest-push', expect.objectContaining({ method: 'DELETE' }));
 });
