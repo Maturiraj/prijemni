@@ -149,6 +149,37 @@ it('besplatni studij traži potvrdu, a zatim otvara izračun i prag', async () =
   expect(screen.getByText('654.3')).toBeTruthy();
 });
 
+const potvrdiBesplatni = async () => {
+  m.auth = { user: { id: 'u1' }, isPro: false, isPaid: false, loading: false, planResolved: true };
+  render(<Prijemni />);
+  fireEvent.click(await screen.findByText('popis pro=false'));
+  fireEvent.click(await screen.findByText('Kalkulator bodova'));
+  fireEvent.click(screen.getByRole('button', { name: 'Izračunaj besplatno za ovaj studij' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Potvrdi studij' }));
+};
+
+it('raniji izbor uz račun ima prednost pred novim', async () => {
+  odaberiBesplatniStudij.mockResolvedValueOnce({ svi: false, odabrani: 'Ekonomija_Zagreb', pragovi: { Ekonomija_Zagreb: 500 } });
+  await potvrdiBesplatni();
+  expect(await screen.findByText(/iskorišten za studij Ekonomija, Zagreb/)).toBeTruthy();
+  expect(screen.queryByText('izračun')).toBeNull();
+});
+
+it('plan aktiviran u drugoj kartici otvara sve bez trošenja izbora', async () => {
+  odaberiBesplatniStudij.mockImplementationOnce(async () => {
+    getPrijemni.mockImplementationOnce(async () => ({ pristup: 'standard', odabrani: null, azurirano: null, fakulteti: [{ id: 'f', color: '#fff', studiji: [studij('mef_zg__medicina', true)] }] }));
+    return { svi: true, odabrani: null, pragovi: {} };
+  });
+  await potvrdiBesplatni();
+  expect(await screen.findByText('izračun')).toBeTruthy();
+});
+
+it('kad se plan ne može provjeriti, trajni izbor se ne nudi', async () => {
+  m.auth = { user: { id: 'u1' }, isPro: false, isPaid: false, loading: false, planResolved: true, planError: true };
+  render(<Prijemni />);
+  expect((await screen.findByRole('alert')).textContent).toContain('ne možemo potvrditi');
+});
+
 it('kad poslužitelj ne potvrdi plan, trajni izbor se ne nudi', async () => {
   m.auth = { user: { id: 'u1' }, isPro: false, isPaid: true, loading: false, planResolved: true };
   getPrijemni.mockImplementationOnce(async () => {

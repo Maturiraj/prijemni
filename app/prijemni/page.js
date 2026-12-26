@@ -64,7 +64,7 @@ function LoadingScreen() {
 /* ───────────────────────── MAIN PAGE ───────────────────────── */
 export default function Prijemni() {
   usePageTracking('prijemni')
-  const { user, isPaid, isPro, loading: authLoading, planResolved = true } = useAuth()
+  const { user, isPaid, isPro, loading: authLoading, planResolved = true, planError = false } = useAuth()
   const { track } = useAnalytics()
 
   // Data
@@ -114,7 +114,12 @@ export default function Prijemni() {
 
   // Poslužitelj vraća trajni izbor i njegov prag. Ako je izbor već postojao, vrijedi taj.
   const odaberiBesplatno = async (kljuc) => {
-    const { odabrani, pragovi } = await odaberiBesplatniStudij(kljuc)
+    const { svi, odabrani, pragovi } = await odaberiBesplatniStudij(kljuc)
+    if (svi) { // plan je u međuvremenu aktiviran, pa izbor nije ni potrošen
+      const data = await getPrijemni()
+      setPodaci((prije) => (prije?.za === za ? { ...data, za } : prije))
+      return
+    }
     setPodaci((prije) => (prije?.za !== za ? prije : {
       ...prije,
       odabrani,
@@ -123,7 +128,7 @@ export default function Prijemni() {
     }))
   }
   // Račun vidi plan, a poslužitelj ne: nesklad ne smije potrošiti trajni besplatni izbor.
-  const planNepotvrden = proStatus === 'no-pro' && (isPaid || isPro)
+  const planNepotvrden = proStatus === 'no-pro' && (isPaid || isPro || planError)
 
   const handleSelectFakultet = async (fak) => {
     window.scrollTo({ top: 0, behavior: 'instant' })
