@@ -9,6 +9,7 @@ import { getUserScores, deleteUserScores } from '@/lib/prijemni/scores'
 import { matchAll, hasMinimumScores } from '@/lib/prijemni/matcher'
 import ScoreMatcherModal from './ScoreMatcherModal'
 import MatcherBanner from './MatcherBanner'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import { useCompare, MAX_FREE, MAX_PRO } from '@/lib/prijemni/compareStore'
 import { getActiveUrgencies } from '@/lib/prijemni/urgency'
 import PushOptInCard from './PushOptInCard'
@@ -29,7 +30,8 @@ const FILTER_TABS = [
   { key: 'risky', label: 'Riskantno', color: '#f87171' },
 ]
 
-export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false }) {
+export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false, proStatus }) {
+  const plan = imaPlan(proStatus)
   const [scores, setScores] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [matchFilter, setMatchFilter] = useState('all')
@@ -62,10 +64,11 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
 
   // Match svi studiji (flat) ako imamo scores
   const matchData = useMemo(() => {
-    if (!scores || !hasMinimumScores(scores)) return null
+    // Procjena za cijeli popis dio je plana; bez plana izračun je na stranici odabranog studija.
+    if (!plan || !scores || !hasMinimumScores(scores)) return null
     const allStudiji = fakulteti.flatMap(f => f.studiji)
     return matchAll(allStudiji, scores)
-  }, [scores, fakulteti])
+  }, [plan, scores, fakulteti])
 
   // Map studij_id -> match result (za fast lookup po karti)
   const matchMap = useMemo(() => {
@@ -123,13 +126,15 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
 
   const handleCompareAll = (e, f) => {
     e.stopPropagation()
-    const max = isPro ? MAX_PRO : MAX_FREE
-    let blocked = false
-    for (const s of f.studiji) {
-      if (compare.count >= max) { blocked = true; break }
-      compare.toggle(s.id, isPro)
+    if (!imaPlan(proStatus)) {
+      if (proStatus !== 'loading') setMaxToast(true)
+      return
     }
-    if (blocked) setMaxToast(true)
+    // compare.has i compare.count vrijede za trenutak klika, pa odabrane preskačemo unaprijed.
+    const novi = f.studiji.filter(s => !compare.has(s.id))
+    const stane = Math.max(0, (isPro ? MAX_PRO : MAX_FREE) - compare.count)
+    novi.slice(0, stane).forEach(s => compare.toggle(s.id, isPro))
+    if (novi.length > stane) setMaxToast(true)
     else track?.('compare_add_all', f.id, null, null, { count: f.studiji.length })
   }
 
@@ -187,9 +192,9 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
   }
 
   const handleOnboardingAction = (action) => {
-    if (action === 'matcher') {
+    if (action === 'matcher' && plan) {
       handleOpenMatcher()
-    } else if (action === 'compare') {
+    } else if (action === 'compare' || action === 'matcher') {
       document.querySelector('.pr-grid')?.scrollIntoView({ behavior: 'smooth' })
     }
     // 'browse' = nothing, ostani na page-u
@@ -212,7 +217,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
           <h1 className="pr-title">
             Pripremi se. <span className="pr-title-grad">Upiši faks.</span>
           </h1>
-          <p className="pr-sub">Unesi bodove jednom — vidi koje fakultete možeš upisati. Kalkulator, datumi i gradivo za svaki studij.</p>
+          <p className="pr-sub">Rokovi, uvjeti i kalkulator bodova za studije s prijemnim ispitom.</p>
 
           <div className="pr-stats">
             <div className="pr-stat">
@@ -254,7 +259,12 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
         </section>
 
         {/* Matcher banner */}
-        {!loadingScores && (
+        {!plan && proStatus !== 'loading' && (
+          <p style={{margin:'0 0 28px',padding:'14px 18px',borderRadius:12,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:13,lineHeight:1.6,color:'var(--muted)'}}>
+            Bodove možeš besplatno izračunati za jedan studij{proStatus === 'no-session' ? ' uz besplatan račun' : ''}: otvori ga i odaberi Kalkulator bodova. Procjena za sve studije dostupna je uz <a href="/pro" style={{color:'var(--gold)'}}>Standard ili Pro</a>.
+          </p>
+        )}
+        {plan && !loadingScores && (
           <MatcherBanner
             hasScores={hasScores}
             groups={matchData?.groups}
@@ -542,7 +552,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
 
         <div style={{marginTop:28,marginBottom:40,padding:'14px 18px',borderRadius:12,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12,color:'var(--muted)',display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
           <span>&#8505;</span>
-          <span>Bodovni pragovi prikazuju minimum zadnjeg upisanog studenta (AZVO 2025). {hasScores ? 'Zelena oznaka = siguran upis, \u017euta = granica, crvena = riskantno.' : 'Unesi bodove za personalizirani match.'}</span>
+          <span>Bodovni pragovi prikazuju minimum zadnjeg upisanog studenta (AZVO 2025). {!plan ? '' : hasScores ? 'Zelena oznaka = siguran upis, \u017euta = granica, crvena = riskantno.' : 'Unesi bodove za personalizirani match.'}</span>
         </div>
       </div>
 
@@ -559,7 +569,7 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
       <CompareDock
         fakulteti={fakulteti}
         onOpenCompare={() => setCompareOpen(true)}
-        isPro={false}
+        isPro={isPro} proStatus={proStatus}
         track={track}
       />
       <CompareView
@@ -569,16 +579,18 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
         onRemove={compare.remove}
         onShare={handleShare}
         track={track}
+        isPro={isPro} proStatus={proStatus}
+        onLoadSet={compare.loadSet}
       />
       <MaxReachedToast
         show={maxToast}
         onClose={() => setMaxToast(false)}
-        isPro={false}
+        isPro={isPro} proStatus={proStatus}
       />
 
       {/* #4 — Mobile list view bottom nav */}
       <ListViewBottomNav
-        onOpenMatcher={handleOpenMatcher}
+        onOpenMatcher={plan ? handleOpenMatcher : null}
         onOpenCompare={() => setCompareOpen(true)}
         onOpenFilter={() => {
           window.scrollTo({ top: 0, behavior: 'smooth' })

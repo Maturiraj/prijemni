@@ -44,7 +44,7 @@ export default function ListViewBottomNav({
   }
 
   const ACTIONS = [
-    { id: 'matcher', icon: '🎯', label: 'Matcher' },
+    ...(onOpenMatcher ? [{ id: 'matcher', icon: '🎯', label: 'Matcher' }] : []),
     { id: 'compare', icon: '⚖️', label: 'Usporedi' },
     { id: 'filter', icon: '⚙️', label: 'Filteri' },
     { id: 'share', icon: '📤', label: 'Dijeli' },

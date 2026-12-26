@@ -1,8 +1,11 @@
 'use client'
 import { useMemo, useEffect, useState } from 'react'
+import { MAX_FREE, MAX_PRO } from '@/lib/prijemni/compareStore'
 import { getUserScores } from '@/lib/prijemni/scores'
 import { matchStudij, hasMinimumScores } from '@/lib/prijemni/matcher'
 import { daysUntil, formatDays, pragZona } from './helpers'
+import { imaPlan } from '@/lib/prijemni/pristup'
+import PaywallOverlay from './PaywallOverlay'
 import CompareSetsDrawer from './CompareSetsDrawer'
 import CompareInsight from './CompareInsight'
 import { Sk } from '@/components/ui/Skeleton'
@@ -15,7 +18,10 @@ const STATUS_CONFIG = {
   incomputable: { label: 'Bez izračuna', ico: '🧮', color: 'var(--muted)' },
 }
 
-export default function CompareView({ open, onClose, studiji, onRemove, onShare, track, isPro = false, onLoadSet }) {
+export default function CompareView({ open, onClose, studiji: odabrani, onRemove, onShare, track, isPro = false, proStatus, onLoadSet }) {
+  // Poveznica i stariji izbor mogu sadržavati više studija nego što plan dopušta.
+  const najvise = isPro ? MAX_PRO : MAX_FREE
+  const studiji = useMemo(() => odabrani.slice(0, najvise), [odabrani, najvise])
   const [userScores, setUserScores] = useState(null)
   const [scoresLoaded, setScoresLoaded] = useState(false)
   const [setsOpen, setSetsOpen] = useState(false)
@@ -56,6 +62,25 @@ export default function CompareView({ open, onClose, studiji, onRemove, onShare,
 
   if (!open) return null
 
+  if (!imaPlan(proStatus)) {
+    return (
+      <>
+        <style dangerouslySetInnerHTML={{__html: COMPARE_CSS}}/>
+        <div className="cv-backdrop" onClick={onClose}>
+          <div className="cv-sheet" onClick={e => e.stopPropagation()}>
+            <div className="cv-head">
+              <h2 className="cv-title">Usporedba studija</h2>
+              <button className="cv-btn cv-btn-close" onClick={onClose} aria-label="Zatvori">✕</button>
+            </div>
+            <div style={{padding:20}}>
+              <PaywallOverlay status={proStatus} onView={() => track?.('paywall_hit', null, null, 'usporedba')}/>
+            </div>
+          </div>
+        </div>
+      </>
+    )
+  }
+
   const n = studiji.length
 
   return (
@@ -90,6 +115,12 @@ export default function CompareView({ open, onClose, studiji, onRemove, onShare,
 
           {/* Body scrolling */}
           <div className="cv-body" style={{'--n': n}}>
+
+            {!isPro && odabrani.length > n && (
+              <p style={{fontSize:13,color:'var(--muted)',margin:'0 0 12px'}}>
+                Prikazana su prva {n} od {odabrani.length} odabranih studija. Do {MAX_PRO} studija odjednom možeš usporediti uz <a href="/pro" style={{color:'var(--gold)'}}>Pro</a>.
+              </p>
+            )}
 
             {/* AI insight — Pro feature */}
             <CompareInsight

@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { imaPlan } from '@/lib/prijemni/pristup'
 import { useCompare, MAX_FREE, MAX_PRO } from '@/lib/prijemni/compareStore'
 
 const CSS = `
@@ -51,7 +52,7 @@ const CSS = `
  *   isPro         boolean
  *   onMaxReached  () => void   — called if user tries to add when at limit
  */
-export default function SuggestedComparisons({ studijId, allFakulteti, isPro = false, onMaxReached }) {
+export default function SuggestedComparisons({ studijId, allFakulteti, isPro = false, proStatus, onMaxReached }) {
   const compare = useCompare()
   const [suggestions, setSuggestions] = useState([])
   const prevId = useRef(null)
@@ -81,7 +82,7 @@ export default function SuggestedComparisons({ studijId, allFakulteti, isPro = f
       .catch(() => {})
   }, [studijId])
 
-  if (!suggestions.length) return null
+  if (!suggestions.length || !imaPlan(proStatus)) return null
 
   return (
     <>

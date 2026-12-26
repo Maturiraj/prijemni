@@ -19,6 +19,7 @@ import PrijemniStudijiSkeleton from '@/components/prijemni/skeletons/PrijemniStu
 import PrijemniDetailSkeleton from '@/components/prijemni/skeletons/PrijemniDetailSkeleton'
 import SkeletonNav from '@/components/ui/SkeletonNav'
 import { isDevBypass as matchesDevBypass } from '@/lib/auth/devBypass'
+import { pristupPrijemnima } from '@/lib/prijemni/pristup'
 
 /* ───────────────────────── ANALYTICS ───────────────────────── */
 const SESSION_ID = typeof crypto !== 'undefined'
@@ -64,12 +65,8 @@ function LoadingScreen() {
 /* ───────────────────────── MAIN PAGE ───────────────────────── */
 export default function Prijemni() {
   usePageTracking('prijemni')
-  const { user, isPro, isPaid, loading: authLoading } = useAuth()
-  const isDevBypass = matchesDevBypass(user?.email)
-  const proStatus = authLoading ? 'loading'
-    : !user ? 'no-session'
-    : (isPro || isPaid || isDevBypass) ? 'allowed'
-    : 'no-pro'
+  const { user, isPro, isPaid, loading: authLoading, planResolved } = useAuth()
+  const proStatus = pristupPrijemnima({ user, isPro, isPaid, loading: authLoading, planResolved, devBypass: matchesDevBypass(user?.email) })
   const { track } = useAnalytics()
 
   // Data
@@ -259,6 +256,7 @@ export default function Prijemni() {
           onSelect={handleSelectFakultet}
           track={track}
           isPro={proStatus === 'allowed'}
+          proStatus={proStatus}
         />
       )}
       {selFak && !selStudij && (
@@ -267,6 +265,8 @@ export default function Prijemni() {
           onBack={handleBackToList}
           onSelect={handleSelectStudij}
           track={track}
+          isPro={proStatus === 'allowed'}
+          proStatus={proStatus}
           allFakulteti={fakulteti}
         />
       )}
@@ -292,6 +292,7 @@ export default function Prijemni() {
             fakulteti={fakulteti}
             onOpenCompare={() => setCompareOpen(true)}
             isPro={proStatus === 'allowed'}
+            proStatus={proStatus}
             track={track}
           />
           <CompareView
@@ -302,6 +303,7 @@ export default function Prijemni() {
             onShare={handleCompareShare}
             track={track}
             isPro={proStatus === 'allowed'}
+            proStatus={proStatus}
             onLoadSet={(ids) => {
               compare.loadSet(ids)
               setCompareOpen(true)
@@ -311,6 +313,7 @@ export default function Prijemni() {
             show={maxToast}
             onClose={() => setMaxToast(false)}
             isPro={proStatus === 'allowed'}
+            proStatus={proStatus}
           />
           <ExitIntentModal
             fakulteti={fakulteti}

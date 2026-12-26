@@ -31,6 +31,8 @@ it('gost se prijavljuje, plan vidi sve, a nepotvrđenu formulu ne prodajemo', ()
   expect(screen.getByText('plan')).toBeTruthy();
   cleanup(); prikazi({ proStatus: 'allowed' });
   expect(screen.getByText('izračun')).toBeTruthy();
+  cleanup(); prikazi({ proStatus: 'standard' });
+  expect(screen.getByText('izračun')).toBeTruthy();
   cleanup(); prikazi({ studij: { id: 'medri__medicina', kalk: null } });
   expect(screen.getByText('izračun')).toBeTruthy();
   expect(localStorage.getItem('maturix_besplatni_studij')).toBeNull();
