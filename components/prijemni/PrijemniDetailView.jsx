@@ -5,6 +5,7 @@ import { matchStudij, hasMinimumScores } from '@/lib/prijemni/matcher'
 import { getUserTargets, addTarget, removeTarget } from '@/lib/prijemni/medicinarMode'
 import { isHardStudij } from '@/lib/supabase/pricing'
 import BesplatniKalkulator from './BesplatniKalkulator'
+import { smijeIzracun } from '@/lib/prijemni/besplatniStudij'
 import { imaPlan } from '@/lib/prijemni/pristup'
 import PaywallOverlay from './PaywallOverlay'
 import Kalkulator from './Kalkulator'
@@ -163,10 +164,10 @@ export default function PrijemniDetailView({
 
   useEffect(() => {
     getUserScores().then(sc => {
-      if (sc && hasMinimumScores(sc)) setUserMatch(matchStudij(studij, sc))
+      if (sc && hasMinimumScores(sc) && smijeIzracun(studij.id, proStatus)) setUserMatch(matchStudij(studij, sc))
       else setUserMatch(null)
     })
-  }, [studij.id])
+  }, [studij.id, proStatus])
 
   useEffect(() => {
     getUserTargets().then(targets => {

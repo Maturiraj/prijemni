@@ -2,20 +2,10 @@
 import { useState } from 'react'
 import { imaPlan } from '@/lib/prijemni/pristup'
 import { kljucKalkulatora } from '@/lib/prijemni/sluzbeno'
-
-// Isti izbor kao na /kalkulator: jedan studij bez plana vrijedi za oba mjesta.
-// Pragovi su javni i u klijentskom kodu, pa je ovo pravilo prikaza, a ne zaštita podataka.
-const LS_BESPLATNI = 'maturix_besplatni_studij'
-
-function procitaj() {
-  try {
-    const v = JSON.parse(localStorage.getItem(LS_BESPLATNI) || 'null')
-    return typeof v === 'string' && v ? v : null
-  } catch { return null }
-}
+import { LS_BESPLATNI, besplatniStudij } from '@/lib/prijemni/besplatniStudij'
 
 export default function BesplatniKalkulator({ studij, proStatus, paywall, children }) {
-  const [odabrani, setOdabrani] = useState(procitaj)
+  const [odabrani, setOdabrani] = useState(besplatniStudij)
   const kljuc = kljucKalkulatora(studij.id)
 
   if (imaPlan(proStatus)) return children
