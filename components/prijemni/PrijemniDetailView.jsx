@@ -524,10 +524,10 @@ export default function PrijemniDetailView({
             <BesplatniKalkulator studij={studij} proStatus={proStatus} odabrani={odabrani} onOdaberi={onOdaberi}
               paywall={<PaywallOverlay status={proStatus} onView={() => track('paywall_hit', fakultet.id, studij.id, 'kalkulator')}/>}>
                 <div className="pr-up">
-                  <div style={{padding:'13px 16px',borderRadius:11,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12.5,color:'var(--muted)',marginBottom:24,lineHeight:1.6,display:'flex',gap:8,alignItems:'flex-start'}}>
+                  {studij.kalk && <div style={{padding:'13px 16px',borderRadius:11,background:'var(--s1)',border:'1px solid var(--bdr)',fontSize:12.5,color:'var(--muted)',marginBottom:24,lineHeight:1.6,display:'flex',gap:8,alignItems:'flex-start'}}>
                     <span>✨</span>
                     <span>Unesi prosjeke ocjena i postotke mature — bodovi se računaju u realnom vremenu.</span>
-                  </div>
+                  </div>}
                   <Kalkulator studij={studij} fakColor={fakColor} onResult={(bod) => {
                     track('kalkulator_use', fakultet.id, studij.id, 'kalkulator', { bodovi: bod })
                     if (studij.prag_2025 && bod >= studij.prag_2025) {
