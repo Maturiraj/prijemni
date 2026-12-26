@@ -45,7 +45,7 @@ export default function PaywallOverlay({ status, onView }) {
               {c(isGuest ? 'paywall.guest_cta' : 'paywall.no_pro_cta')}
             </button>
             {isGuest && (
-              <button onClick={() => window.location.href='/login?redirect=/prijemni'}
+              <button onClick={() => window.location.href='/prijava?redirect=/prijemni'}
                 style={{padding:'10px 20px',borderRadius:11,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'var(--fb)',background:'rgba(255,255,255,.06)',color:'var(--text)',border:'1px solid var(--bdr)'}}>
                 {c('paywall.login_cta')}
               </button>

@@ -121,12 +121,6 @@ export default function ExitIntentModal({ fakulteti, onAction, track }) {
     setVisible(false)
   }
 
-  const handleSubscribe = async () => {
-    track?.('exit_intent_action', null, null, null, { action: 'subscribe_reminders' })
-    // Redirect na /reminders/new?studij=... ili pokazuj mini opt-in form
-    window.location.href = '/reminders/new?studiji=' + urgencies.map(u => u.studij_id).join(',')
-  }
-
   const handleClose = () => {
     track?.('exit_intent_action', null, null, null, { action: 'close' })
     setVisible(false)
@@ -206,11 +200,6 @@ export default function ExitIntentModal({ fakulteti, onAction, track }) {
           cursor:pointer;font-family:var(--fb);border:none;transition:all .15s;
           width:100%;display:flex;align-items:center;justify-content:center;gap:8px
         }
-        .eim-btn-p{
-          background:linear-gradient(135deg,#fb923c,#f59e0b);color:#160d00;
-          box-shadow:0 4px 16px rgba(251,146,60,.3)
-        }
-        .eim-btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(251,146,60,.45)}
         .eim-btn-s{
           background:transparent;color:var(--muted);border:1px solid var(--bdr);font-size:12px;
           padding:9px 16px
@@ -236,7 +225,7 @@ export default function ExitIntentModal({ fakulteti, onAction, track }) {
               Prije nego kreneš — <span style={{color:'#fb923c'}}>uskoro su deadline-i</span>
             </h2>
             <p className="eim-sub">
-              Ne propusti prijavu za fakultete koji te zanimaju. Možemo te podsjetiti.
+              Ne propusti prijavu za fakultete koji te zanimaju. Otvori studij za detalje.
             </p>
           </div>
 
@@ -266,9 +255,6 @@ export default function ExitIntentModal({ fakulteti, onAction, track }) {
           </div>
 
           <div className="eim-foot">
-            <button className="eim-btn eim-btn-p" onClick={handleSubscribe}>
-              🔔 Podsjeti me na sve deadline-ove
-            </button>
             <button className="eim-btn eim-btn-s" onClick={handleClose}>
               Možda kasnije
             </button>

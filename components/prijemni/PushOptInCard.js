@@ -41,7 +41,7 @@ export default function PushOptInCard({ studijIds = [], track, compact = false }
     check()
   }, [])
 
-  // iOS Safari fallback — ponudi email reminder umjesto push
+  // iOS Safari fallback — objasni kako uključiti push
   if (iosFallback) {
     return (
       <div style={{
@@ -50,19 +50,11 @@ export default function PushOptInCard({ studijIds = [], track, compact = false }
         border: '1px solid rgba(75,123,255,.2)',
         display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
       }}>
-        <span style={{fontSize:20}}>📧</span>
+        <span style={{fontSize:20}}>🔔</span>
         <div style={{flex:1,minWidth:160}}>
           <div style={{fontSize:13,fontWeight:700,marginBottom:2}}>Ne propusti deadline</div>
-          <div style={{fontSize:11,color:'var(--muted)'}}>Na iOS-u dodaj stranicu na Home Screen za push, ili se prijavi za email podsjetnike.</div>
+          <div style={{fontSize:11,color:'var(--muted)'}}>Dodaj stranicu na početni zaslon (Podijeli → Dodaj na početni zaslon) pa ovdje uključi obavijesti.</div>
         </div>
-        <a href="/reminders/new" style={{
-          padding:'8px 14px',borderRadius:9,fontSize:12,fontWeight:700,cursor:'pointer',
-          background:'linear-gradient(135deg,var(--blue),var(--violet))',color:'#fff',
-          textDecoration:'none',whiteSpace:'nowrap',flexShrink:0,
-        }}
-          onClick={() => track?.('ios_fallback_email_click')}>
-          Email reminder
-        </a>
       </div>
     )
   }

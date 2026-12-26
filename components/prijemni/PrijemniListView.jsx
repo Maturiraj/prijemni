@@ -29,7 +29,7 @@ const FILTER_TABS = [
   { key: 'risky', label: 'Riskantno', color: '#f87171' },
 ]
 
-export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false, autoOpenMatcher = false, onMatcherAutoOpenDone, onboardingPrefs = null }) {
+export default function PrijemniListView({ fakulteti, onSelect, track, isPro = false }) {
   const [scores, setScores] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [matchFilter, setMatchFilter] = useState('all')
@@ -59,19 +59,6 @@ export default function PrijemniListView({ fakulteti, onSelect, track, isPro = f
       .then(s => setScores(s))
       .finally(() => setLoadingScores(false))
   }, [])
-
-  const matcherRequested = autoOpenMatcher && !loadingScores
-  const [previousMatcherRequest, setPreviousMatcherRequest] = useState(matcherRequested)
-  if (matcherRequested !== previousMatcherRequest) {
-    setPreviousMatcherRequest(matcherRequested)
-    if (matcherRequested) setModalOpen(true)
-  }
-  // Acknowledge the request after the dialog has committed.
-  useEffect(() => {
-    if (autoOpenMatcher && !loadingScores) {
-      onMatcherAutoOpenDone?.()
-    }
-  }, [autoOpenMatcher, loadingScores])
 
   // Match svi studiji (flat) ako imamo scores
   const matchData = useMemo(() => {
